@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "./toast";
@@ -10,6 +10,7 @@ import { NAV } from "./nav";
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const toast = useToast();
+  const router = useRouter();
 
   return (
     <div className="flex h-full w-full flex-col overflow-y-auto bg-navy px-4 py-[22px]">
@@ -67,14 +68,26 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       {/* Account footer */}
       <div className="flex items-center gap-[11px] border-t border-[rgba(255,255,255,0.08)] pt-3.5">
-        <Avatar initials="SA" color="linear-gradient(135deg,#0A84FF,#1D4ED8)" />
-        <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-bold text-white">S. Admin</div>
-          <div className="text-[11px] text-[#7E96AE]">Super Admin</div>
-        </div>
+        <Link
+          href="/settings"
+          onClick={onNavigate}
+          className="flex min-w-0 flex-1 items-center gap-[11px]"
+        >
+          <Avatar
+            initials="SA"
+            color="linear-gradient(135deg,#0A84FF,#1D4ED8)"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-bold text-white">S. Admin</div>
+            <div className="text-[11px] text-[#7E96AE]">Super Admin</div>
+          </div>
+        </Link>
         <button
           type="button"
-          onClick={() => toast("Signed out")}
+          onClick={() => {
+            toast("Signed out");
+            router.push("/login");
+          }}
           aria-label="Sign out"
           className="flex cursor-pointer"
         >

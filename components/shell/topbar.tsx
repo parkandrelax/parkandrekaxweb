@@ -1,6 +1,7 @@
 "use client";
 
 import { Menu } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { SearchBox } from "@/components/ui/search-box";
@@ -31,7 +32,11 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       <div className="ml-auto flex items-center gap-4">
         <ThemeToggle />
         <NotificationBell />
-        <div className="flex items-center gap-[9px] border-l border-line pl-4">
+        <Link
+          href="/settings"
+          className="flex items-center gap-[9px] border-l border-line pl-4"
+          aria-label="Profile and settings"
+        >
           <Avatar
             initials="SA"
             color="linear-gradient(135deg,#0A84FF,#1D4ED8)"
@@ -40,7 +45,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             <div className="text-[13px] font-bold text-ink">S. Admin</div>
             <div className="text-[11px] text-sub">admin@parkandrelax.com</div>
           </div>
-        </div>
+        </Link>
       </div>
     </div>
   );
