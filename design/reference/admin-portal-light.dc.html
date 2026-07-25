@@ -1,0 +1,829 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          * {
+            box-sizing: border-box;
+          }
+          body {
+            margin: 0;
+            background: #0a1628;
+          }
+          .ap-scroll::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+          }
+          .ap-scroll::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 100px;
+            border: 3px solid transparent;
+            background-clip: content-box;
+          }
+          @keyframes apFade {
+            from {
+              opacity: 0;
+            }
+            to {
+              opacity: 1;
+            }
+          }
+          @keyframes apSlide {
+            from {
+              transform: translateX(40px);
+              opacity: 0;
+            }
+            to {
+              transform: translateX(0);
+              opacity: 1;
+            }
+          }
+          @keyframes apPop {
+            from {
+              transform: scale(0.96);
+              opacity: 0;
+            }
+            to {
+              transform: scale(1);
+              opacity: 1;
+            }
+          }
+          @keyframes apToast {
+            from {
+              transform: translateY(20px);
+              opacity: 0;
+            }
+            to {
+              transform: translateY(0);
+              opacity: 1;
+            }
+          }
+        </style>
+      </helmet>
+
+      {{ app }}
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview": {"width": 1440, "height": 900}}'
+    >
+      class Component extends DCLogic {
+        state = {
+          view: 'dashboard',
+          modal: null,
+          toast: null,
+          listingTab: 'Pending',
+          q: '', fRole: 'All roles', fStatus: 'All status', fBkStatus: 'All statuses',
+          openMenu: null, notifOpen: false, notifUnread: 3, form: {},
+          userPage: 0, bkPage: 0, promoPage: 0, teamPage: 0, auditPage: 0, reportRange: 'Last 30 days',
+          team: [
+            { id: 'a1', initials: 'SA', name: 'S. Admin', email: 'admin@parkandrelax.com', role: 'Super Admin', color: 'linear-gradient(135deg,#0A84FF,#1D4ED8)', last: 'Active now' },
+            { id: 'a2', initials: 'RM', name: 'R. Mensah', email: 'ops@parkandrelax.com', role: 'Operations', color: 'linear-gradient(135deg,#34D399,#0F766E)', last: '12m ago' },
+            { id: 'a3', initials: 'FN', name: 'F. Nartey', email: 'finance@parkandrelax.com', role: 'Finance', color: 'linear-gradient(135deg,#FB923C,#C2410C)', last: '1h ago' },
+            { id: 'a4', initials: 'OP', name: 'O. Park', email: 'support@parkandrelax.com', role: 'Customer Support', color: 'linear-gradient(135deg,#A78BFA,#6D28D9)', last: 'Yesterday' },
+            { id: 'a5', initials: 'TK', name: 'T. Kwame', email: 'marketing@parkandrelax.com', role: 'Marketing', color: 'linear-gradient(135deg,#22D3EE,#0E7490)', last: '3 days ago' },
+            { id: 'a6', initials: 'AD', name: 'A. Dube', email: 'audit@parkandrelax.com', role: 'Read-Only Auditor', color: 'linear-gradient(135deg,#94A3B8,#475569)', last: '1 week ago' },
+          ],
+          notifs: [
+            { id: 'n1', ic: 'building', tint: '#DBEAFE', icColor: '#0A84FF', title: 'New host application', body: 'JetPark Ltd submitted verification documents.', time: '2m', unread: true },
+            { id: 'n2', ic: 'alert', tint: '#FEE2E2', icColor: '#EF4444', title: '7 failed payments', body: '£142.30 across 7 bookings needs review.', time: '18m', unread: true },
+            { id: 'n3', ic: 'star', tint: '#FEE2E2', icColor: '#EF4444', title: 'Review reported', body: 'A 1★ review on Camden Lock Bays was flagged.', time: '1h', unread: true },
+            { id: 'n4', ic: 'pin', tint: '#DBEAFE', icColor: '#0A84FF', title: 'Listing awaiting approval', body: 'Shoreditch Yard submitted by M. Adeyemi.', time: '3h', unread: false },
+            { id: 'n5', ic: 'bank', tint: '#DCFCE7', icColor: '#16A34A', title: 'Payout batch ready', body: '£12,480 pending across 3 hosts for 01 Jun.', time: '5h', unread: false },
+          ],
+          users: [
+            { id: 'u1', initials: 'AM', name: 'Amara Mensah', email: 'amara.mensah@email.com', color: 'linear-gradient(135deg,#0A84FF,#1D4ED8)', roles: ['Driver', 'Host'], status: 'Active', bookings: 24, spend: '£412', joined: '12 Jan 2025', phone: '+44 7700 900123' },
+            { id: 'u2', initials: 'JO', name: 'James Okoro', email: 'j.okoro@email.com', color: 'linear-gradient(135deg,#34D399,#0F766E)', roles: ['Driver'], status: 'Active', bookings: 8, spend: '£144', joined: '03 Mar 2025', phone: '+44 7700 900456' },
+            { id: 'u3', initials: 'PS', name: 'Priya Shah', email: 'priya.shah@email.com', color: 'linear-gradient(135deg,#A78BFA,#6D28D9)', roles: ['Driver'], status: 'Suspended', bookings: 2, spend: '£36', joined: '21 Apr 2025', phone: '+44 7700 900789' },
+            { id: 'u4', initials: 'DR', name: 'Daniel Reed', email: 'd.reed@email.com', color: 'linear-gradient(135deg,#FB923C,#C2410C)', roles: ['Host'], status: 'Active', bookings: 0, spend: '£0', joined: '09 May 2025', phone: '+44 7700 900012' },
+            { id: 'u5', initials: 'LN', name: 'Lucy Nguyen', email: 'lucy.n@email.com', color: 'linear-gradient(135deg,#22D3EE,#0E7490)', roles: ['Driver'], status: 'Banned', bookings: 41, spend: '£980', joined: '17 Feb 2024', phone: '+44 7700 900345' },
+          ],
+          hostQueue: [
+            { id: 'h1', initials: 'JP', name: 'JetPark Ltd', place: 'Hounslow, London · 3 spaces', color: 'linear-gradient(135deg,#FB923C,#C2410C)', docs: { id: true, addr: true, bank: true, terms: false } },
+            { id: 'h2', initials: 'MA', name: 'M. Adeyemi', place: 'Richmond, London · 1 driveway', color: 'linear-gradient(135deg,#0A84FF,#1D4ED8)', docs: { id: true, addr: true, bank: false, terms: false } },
+          ],
+          listingQueue: [
+            { id: 'l1', img: 'https://images.unsplash.com/photo-1470224114660-3f6686c562eb?auto=format&fit=crop&w=420&q=70', title: 'Camden Lock Bays', host: 'JetPark Ltd', price: '4.20', tags: ['Covered', 'CCTV', '12 spaces'] },
+            { id: 'l2', img: 'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=420&q=70', title: 'Shoreditch Yard', host: 'M. Adeyemi', price: '2.80', tags: ['EV', '24/7', '1 space'] },
+            { id: 'l3', img: 'https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?auto=format&fit=crop&w=420&q=70', title: 'Waterloo Arches', host: 'CityPark Group', price: '5.50', tags: ['Covered', 'Valet', '40 spaces'] },
+          ],
+          bookings: [
+            { ref: 'PR-4827', initials: 'AM', driver: 'Amara Mensah', color: null, space: 'Heathrow T5', time: '13 May · 10–14', status: 'Active', kind: 'green', amount: '£11.90' },
+            { ref: 'PR-4826', initials: 'JO', driver: 'James Okoro', color: 'linear-gradient(135deg,#34D399,#0F766E)', space: 'Kew Riverside', time: '17 May · 09–18', status: 'Confirmed', kind: 'blue', amount: '£18.00' },
+            { ref: 'PR-4811', initials: 'DR', driver: 'Daniel Reed', color: 'linear-gradient(135deg,#FB923C,#C2410C)', space: 'Camden Lock', time: '11 May · 12–14', status: 'Refunded', kind: 'red', amount: '−£7.00' },
+            { ref: 'PR-4799', initials: 'PS', driver: 'Priya Shah', color: 'linear-gradient(135deg,#A78BFA,#6D28D9)', space: 'Bath Road Park', time: '05 May · 07–19', status: 'Completed', kind: 'gray', amount: '£24.60' },
+          ],
+          promos: [
+            { code: 'SUMMER20', type: '% discount', value: '20%', usage: '412 / 1,000', expires: '30 Jun', active: true },
+            { code: 'FIRST5', type: 'Fixed', value: '£5.00', usage: '1,204 / ∞', expires: 'No expiry', active: true },
+            { code: 'EVCHARGE', type: '% discount', value: '10%', usage: '88 / 500', expires: '31 Jul', active: true },
+            { code: 'XMAS24', type: '% discount', value: '25%', usage: '980 / 1,000', expires: '02 Jan', active: false },
+          ],
+          reviews: [
+            { id: 'r1', initials: 'LN', name: 'Lucy Nguyen', space: 'on Camden Lock Bays', rating: 1, text: '“Total scam, the gate never opened and nobody answered the phone. Avoid this place at all costs!!!”', flagged: true, color: 'linear-gradient(135deg,#22D3EE,#0E7490)', reason: 'Reported by host for false claims · gate logs show entry at 10:12' },
+            { id: 'r2', initials: 'JO', name: 'James Okoro', space: 'on Heathrow T5 Secure', rating: 5, text: '“Spotless, secure and the shuttle was right on time. Booking through the app took under a minute.”', flagged: false, color: 'linear-gradient(135deg,#34D399,#0F766E)' },
+            { id: 'r3', initials: 'AM', name: 'Amara Mensah', space: 'on Kew Riverside Lot', rating: 4, text: '“Great value so close to the river. Easy gate access with the code — will use again.”', flagged: false, color: 'linear-gradient(135deg,#0A84FF,#1D4ED8)' },
+          ],
+        };
+
+        componentWillUnmount() { if (this._tt) clearTimeout(this._tt); }
+
+        toast(msg) { if (this._tt) clearTimeout(this._tt); this.setState({ toast: msg }); this._tt = setTimeout(() => this.setState({ toast: null }), 2100); }
+        openModal(type, data) { this.setState({ modal: { type, data: data || null } }); }
+        closeModal() { this.setState({ modal: null }); }
+
+        // ---- actions ----
+        approveHost(id, name) { this.setState({ hostQueue: this.state.hostQueue.filter(x => x.id !== id), modal: null }); this.toast(name + ' approved as host'); }
+        rejectHost(id, name) { this.setState({ hostQueue: this.state.hostQueue.filter(x => x.id !== id), modal: null }); this.toast(name + ' rejected'); }
+        approveListing(id, title) { this.setState({ listingQueue: this.state.listingQueue.filter(x => x.id !== id) }); this.toast(title + ' published'); }
+        hideListing(id, title) { this.setState({ listingQueue: this.state.listingQueue.filter(x => x.id !== id) }); this.toast(title + ' hidden'); }
+        removeListing(id, title) { this.setState({ listingQueue: this.state.listingQueue.filter(x => x.id !== id) }); this.toast(title + ' removed'); }
+        setUserStatus(id, status) { this.setState({ users: this.state.users.map(u => u.id === id ? Object.assign({}, u, { status }) : u), modal: null }); this.toast('User ' + status.toLowerCase()); }
+        togglePromo(code) { this.setState({ promos: this.state.promos.map(p => p.code === code ? Object.assign({}, p, { active: !p.active }) : p) }); }
+        savePromo(isNew) { const f = this.state.form || {}; if (isNew) { this.setState({ promos: this.state.promos.concat([{ code: (f.code || 'NEWCODE').toUpperCase(), type: '% discount', value: f.value || '15%', usage: '0 / ' + (f.limit || '500'), expires: f.expiry || '31 Dec', active: true }]) }); } else { const orig = this.state.modal && this.state.modal.data ? this.state.modal.data.code : null; this.setState({ promos: this.state.promos.map(p => p.code === orig ? Object.assign({}, p, { code: (f.code || p.code).toUpperCase(), value: f.value || p.value, expires: f.expiry || p.expires }) : p) }); } this.closeModal(); this.toast(isNew ? 'Promo code created' : 'Promo code updated'); }
+        refundBooking(ref) { this.setState({ bookings: this.state.bookings.map(b => b.ref === ref ? Object.assign({}, b, { status: 'Refunded', kind: 'red', amount: '−' + b.amount.replace('−', '') }) : b), modal: null }); this.toast(ref + ' refunded'); }
+        cancelBooking(ref) { this.setState({ bookings: this.state.bookings.map(b => b.ref === ref ? Object.assign({}, b, { status: 'Cancelled', kind: 'gray' }) : b), modal: null }); this.toast(ref + ' cancelled'); }
+        removeReview(id) { this.setState({ reviews: this.state.reviews.filter(r => r.id !== id), modal: null }); this.toast('Review removed'); }
+
+        t() {
+          return {
+            ink: '#0A1628', sub: '#6B7280', faint: '#9CA3AF', line: '#EAEDF2', line2: '#F1F3F7',
+            blue: '#0A84FF', green: '#16A34A', orange: '#FF5A00', red: '#EF4444', amber: '#F59E0B', purple: '#7C3AED',
+            bg: '#F4F6F9', card: '#FFFFFF', navy: '#0A1628',
+            grad: 'linear-gradient(135deg,#0A84FF 0%,#1D4ED8 100%)',
+            font: "Inter,-apple-system,system-ui,sans-serif",
+            shadow: '0 4px 16px rgba(17,24,39,0.06)', shadowSoft: '0 1px 4px rgba(17,24,39,0.05)',
+          };
+        }
+
+        icon(name, { size = 20, color = 'currentColor', sw = 1.8 } = {}) {
+          const p = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: color, strokeWidth: sw, strokeLinecap: 'round', strokeLinejoin: 'round' };
+          const paths = {
+            grid: 'M4 4h7v7H4z||M13 4h7v7h-7z||M4 13h7v7H4z||M13 13h7v7h-7z',
+            users: 'M16 19a4 4 0 0 0-8 0||M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z||M21 19a3.5 3.5 0 0 0-5-3.2||M18 11a2.6 2.6 0 1 0-1.5-4.7',
+            building: 'M5 21V4h9v17||M14 9h5v12||M8 8h.01M11 8h.01M8 12h.01M11 12h.01M8 16h.01M11 16h.01||M3 21h18',
+            pin: 'M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11Z||M12 10a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+            ticket: 'M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H6a2 2 0 0 1-2-2 2 2 0 0 0 0-4Z||M14 6v12',
+            card: 'M3 6h18v12H3z||M3 10h18',
+            tag: 'M3 12l9-9h7v7l-9 9-7-7Z||M16 8h.01',
+            star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17l-5.2 2.6 1-5.8L3.5 9.7l5.9-.9L12 3.5Z',
+            chart: 'M3 21h18||M7 21V11M12 21V4M17 21v-7',
+            shield: 'M12 3 5 6v5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z||M9 12l2 2 4-4',
+            search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z||M21 21l-4.3-4.3',
+            bell: 'M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6||M10 21a2 2 0 0 0 4 0',
+            chevron: 'M9 6l6 6-6 6',
+            check: 'M5 13l4 4L19 7',
+            x: 'M6 6l12 12M18 6 6 18',
+            plus: 'M12 5v14||M5 12h14',
+            dots: 'M5 12h.01M12 12h.01M19 12h.01',
+            filter: 'M3 5h18l-7 8v5l-4 2v-7L3 5Z',
+            up: 'M12 19V5M5 12l7-7 7 7',
+            down: 'M12 5v14M5 12l7 7 7-7',
+            pound: 'M8 20h9||M10 20v-1c2.2 0 2.4-2.4 2.4-4.4M8 12h6.5||M10.5 12V9a3 3 0 0 1 5.6-1.6',
+            clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z||M12 7v5l3 2',
+            bank: 'M3 9l9-5 9 5||M5 9v9M9.5 9v9M14.5 9v9M19 9v9||M3 21h18',
+            alert: 'M12 9v4M12 17h.01||M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z',
+            download: 'M12 4v11||M8 11l4 4 4-4||M5 20h14',
+            logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4||M16 17l5-5-5-5||M21 12H9',
+            eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z||M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+            id: 'M3 5h18v14H3z||M7 16a2.5 2.5 0 0 1 5 0||M9.5 12a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Z||M15 10h3M15 14h3',
+            car: 'M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16||M4 16h16v3H4z||M7 19v1.5M17 19v1.5',
+            file: 'M6 2h8l4 4v16H6z||M14 2v4h4||M9 13h6M9 17h6M9 9h2',
+            ban: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z||M5.6 5.6l12.8 12.8',
+            mail: 'M3 6h18v12H3z||M3 7l9 6 9-6',
+            pencil: 'M4 20h4L18.5 9.5a2 2 0 0 0-3-3L5 17z||M14 6l3 3',
+            rotate: 'M3 12a9 9 0 1 0 2.6-6.4M3 4v4h4',
+            key: 'M14 7a4 4 0 1 1-5.7 3.6L3 16v3h3l1-1h2v-2h2l1.3-1.3A4 4 0 0 1 14 7Z||M15.5 7.5h.01',
+            calendar: 'M4 6h16v15H4z||M8 3v4M16 3v4M4 10h16',
+          };
+          const d = (paths[name] || '').split('||');
+          return React.createElement('svg', p, d.map((dd, i) => React.createElement('path', { key: i, d: dd })));
+        }
+
+        badge(label, kind) {
+          const h = React.createElement;
+          const map = { green: ['#15803D', '#DCFCE7'], blue: ['#1D4ED8', '#DBEAFE'], amber: ['#B45309', '#FEF3C7'], red: ['#B91C1C', '#FEE2E2'], gray: ['#6B7280', '#F3F4F6'], purple: ['#6D28D9', '#EDE9FE'], orange: ['#C2410C', '#FFEDD5'] };
+          const m = map[kind] || map.gray;
+          return h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 10px', borderRadius: 100, background: m[1], color: m[0], fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' } },
+            kind === 'green' ? h('span', { style: { width: 6, height: 6, borderRadius: '50%', background: '#22C55E' } }) : null, label);
+        }
+
+        btn(label, opts = {}) {
+          const t = this.t(), h = React.createElement;
+          const styles = { primary: { background: t.blue, color: '#fff', border: 'none' }, dark: { background: t.ink, color: '#fff', border: 'none' }, ghost: { background: '#fff', color: t.ink, border: '1px solid ' + t.line }, green: { background: t.green, color: '#fff', border: 'none' }, red: { background: '#fff', color: t.red, border: '1px solid #FECACA' }, redSolid: { background: t.red, color: '#fff', border: 'none' } };
+          const s = styles[opts.kind || 'ghost'];
+          return h('div', { key: label, onClick: opts.onClick, style: Object.assign({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: opts.sm ? '7px 13px' : '9px 16px', borderRadius: 10, fontSize: opts.sm ? 12.5 : 13.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'filter .12s' }, s) }, opts.icon || null, label);
+        }
+
+        kpi(label, value, delta, up, icon, tint, iconColor) {
+          const t = this.t(), h = React.createElement;
+          return h('div', { key: label, style: { flex: 1, background: t.card, borderRadius: 16, border: '1px solid ' + t.line, padding: '18px 20px', boxShadow: t.shadowSoft } },
+            h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' } },
+              h('div', { style: { fontSize: 13, color: t.sub, fontWeight: 600 } }, label),
+              h('div', { style: { width: 36, height: 36, borderRadius: 10, background: tint, display: 'flex', alignItems: 'center', justifyContent: 'center' } }, this.icon(icon, { size: 18, color: iconColor }))),
+            h('div', { style: { fontSize: 28, fontWeight: 900, letterSpacing: '-1px', marginTop: 12, color: t.ink } }, value),
+            delta ? h('div', { style: { display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 12, fontWeight: 700, color: up ? t.green : t.red } }, this.icon(up ? 'up' : 'down', { size: 13, color: up ? t.green : t.red, sw: 2.4 }), delta, h('span', { style: { color: t.faint, fontWeight: 500 } }, ' vs last month')) : null);
+        }
+
+        pageHead(title, sub, right) {
+          const t = this.t(), h = React.createElement;
+          return h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 22 } },
+            h('div', null, h('div', { style: { fontSize: 24, fontWeight: 800, letterSpacing: '-.5px', color: t.ink } }, title), sub ? h('div', { style: { fontSize: 13.5, color: t.sub, marginTop: 4 } }, sub) : null), right || null);
+        }
+
+        card(children, opts = {}) {
+          const t = this.t(), h = React.createElement;
+          return h('div', { style: Object.assign({ background: t.card, borderRadius: 16, border: '1px solid ' + t.line, boxShadow: t.shadowSoft, overflow: 'hidden' }, opts.style || {}) }, children);
+        }
+
+        cardTitle(title, right) {
+          const t = this.t(), h = React.createElement;
+          return h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid ' + t.line2 } }, h('div', { style: { fontSize: 15, fontWeight: 800, color: t.ink } }, title), right || null);
+        }
+
+        table(cols, rows) {
+          const t = this.t(), h = React.createElement;
+          return h('div', { style: { width: '100%' } },
+            h('div', { style: { display: 'flex', padding: '11px 20px', background: '#FAFBFC', borderBottom: '1px solid ' + t.line2 } },
+              cols.map((c, i) => h('div', { key: i, style: { flex: c.flex || 1, textAlign: c.right ? 'right' : 'left', fontSize: 11.5, fontWeight: 700, color: t.faint, textTransform: 'uppercase', letterSpacing: '.4px' } }, c.label))),
+            rows.map((r, ri) => h('div', { key: ri, style: { display: 'flex', alignItems: 'center', padding: '13px 20px', borderBottom: ri < rows.length - 1 ? '1px solid ' + t.line2 : 'none' } },
+              r.map((cell, ci) => h('div', { key: ci, style: { flex: cols[ci].flex || 1, textAlign: cols[ci].right ? 'right' : 'left', fontSize: 13.5, color: t.ink, fontWeight: 500, display: 'flex', justifyContent: cols[ci].right ? 'flex-end' : 'flex-start', alignItems: 'center' } }, cell)))));
+        }
+
+        avatar(initials, color, size) {
+          const h = React.createElement, s = size || 34;
+          return h('div', { style: { width: s, height: s, borderRadius: '50%', background: color || 'linear-gradient(135deg,#0A84FF,#1D4ED8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: s * 0.37, flex: '0 0 auto' } }, initials);
+        }
+
+        nameCell(initials, name, sub, color) {
+          const t = this.t(), h = React.createElement;
+          return h('div', { style: { display: 'flex', alignItems: 'center', gap: 11 } }, this.avatar(initials, color), h('div', null, h('div', { style: { fontSize: 13.5, fontWeight: 700, color: t.ink } }, name), sub ? h('div', { style: { fontSize: 12, color: t.sub, marginTop: 1 } }, sub) : null));
+        }
+
+        field(label, value) {
+          const t = this.t(), h = React.createElement;
+          return h('div', { key: label, style: { marginBottom: 14 } }, h('div', { style: { fontSize: 12, fontWeight: 600, color: t.sub, marginBottom: 6 } }, label), h('div', { style: { fontSize: 14, fontWeight: 600, color: t.ink, background: t.bg, border: '1px solid ' + t.line, borderRadius: 10, padding: '11px 13px' } }, value));
+        }
+
+        // ---------------- SEARCH / FILTER / NOTIFS ----------------
+        setQ(v) { this.setState({ q: v }); }
+        matchQ(s) { const q = (this.state.q || '').trim().toLowerCase(); return !q || String(s).toLowerCase().includes(q); }
+        toggleMenu(m) { this.setState({ openMenu: this.state.openMenu === m ? null : m }); }
+        pickFilter(key, val) { const o = { openMenu: null }; o[key] = val; this.setState(o); }
+        setForm(k, v) { const f = Object.assign({}, this.state.form); f[k] = v; this.setState({ form: f }); }
+        openPromo(p) { this.setState({ modal: { type: 'promo', data: p || null }, form: p ? { code: p.code, value: p.value, limit: (p.usage.split(' / ')[1] || '').trim(), expiry: p.expires, min: '' } : { code: '', value: '', limit: '', expiry: '', min: '' } }); }
+
+        pager(total, cur, key, ps) {
+          const t = this.t(), h = React.createElement;
+          const pages = Math.max(1, Math.ceil(total / ps));
+          const from = total ? cur * ps + 1 : 0, to = Math.min(total, (cur + 1) * ps);
+          const arrow = (dir, disabled) => h('div', { onClick: disabled ? null : () => this.setState({ [key]: cur + dir }), style: { width: 32, height: 32, borderRadius: 9, border: '1px solid ' + t.line, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.35 : 1, background: '#fff', transform: dir < 0 ? 'scaleX(-1)' : 'none' } }, this.icon('chevron', { size: 16, color: t.sub }));
+          return h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px', borderTop: '1px solid ' + t.line2 } },
+            h('div', { style: { fontSize: 12.5, color: t.sub, fontWeight: 600 } }, from + '–' + to + ' of ' + total),
+            h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } }, arrow(-1, cur === 0), h('div', { style: { fontSize: 12.5, fontWeight: 700, color: t.ink } }, 'Page ' + (cur + 1) + ' of ' + pages), arrow(1, cur >= pages - 1)));
+        }
+
+        searchBox(placeholder) {
+          const t = this.t(), h = React.createElement;
+          return h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', gap: 9, background: t.bg, borderRadius: 10, padding: '9px 13px' } },
+            this.icon('search', { size: 17, color: t.faint }),
+            h('input', { value: this.state.q || '', placeholder: placeholder, onChange: (e) => this.setQ(e.target.value), style: { flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', fontSize: 13.5, fontWeight: 600, color: t.ink, fontFamily: t.font } }),
+            (this.state.q || '') ? h('div', { onClick: () => this.setQ(''), style: { cursor: 'pointer', display: 'flex' } }, this.icon('x', { size: 15, color: t.faint })) : null);
+        }
+
+        dropdown(ic, menuKey, stateKey, options) {
+          const t = this.t(), h = React.createElement, open = this.state.openMenu === menuKey, cur = this.state[stateKey];
+          return h('div', { style: { position: 'relative' } },
+            h('div', { onClick: () => this.toggleMenu(menuKey), style: { display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 10, fontSize: 13.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', background: '#fff', color: t.ink, border: '1px solid ' + (open ? t.blue : t.line) } }, cur, this.icon(ic, { size: 14, color: t.sub })),
+            open ? h('div', { style: { position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 20, background: '#fff', borderRadius: 12, border: '1px solid ' + t.line, boxShadow: '0 12px 30px rgba(17,24,39,0.14)', padding: 6, minWidth: 170, animation: 'apPop .14s ease-out' } },
+              options.map(o => h('div', { key: o, onClick: () => this.pickFilter(stateKey, o), style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 11px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', color: t.ink, background: o === cur ? t.bg : 'transparent' } }, o, o === cur ? this.icon('check', { size: 14, color: t.blue, sw: 2.4 }) : null))) : null);
+        }
+
+        notifBell() {
+          const t = this.t(), h = React.createElement, open = this.state.notifOpen, unread = this.state.notifUnread;
+          return h('div', { style: { position: 'relative' } },
+            h('div', { onClick: () => this.setState({ notifOpen: !open, notifUnread: 0 }), style: { position: 'relative', cursor: 'pointer', display: 'flex' } },
+              this.icon('bell', { size: 21, color: open ? t.blue : t.sub }),
+              unread ? h('div', { style: { position: 'absolute', top: -5, right: -5, minWidth: 16, height: 16, padding: '0 4px', borderRadius: 100, background: t.red, border: '2px solid #fff', color: '#fff', fontSize: 9.5, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' } }, String(unread)) : null),
+            open ? this.notifPanel() : null);
+        }
+        notifPanel() {
+          const t = this.t(), h = React.createElement;
+          const item = (n) => h('div', { key: n.id, onClick: () => this.toast('Opening notification'), style: { display: 'flex', gap: 12, padding: '13px 16px', borderBottom: '1px solid ' + t.line2, background: n.unread ? '#F5FAFF' : '#fff', cursor: 'pointer' } },
+            h('div', { style: { width: 38, height: 38, borderRadius: 10, background: n.tint, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' } }, this.icon(n.ic, { size: 18, color: n.icColor })),
+            h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 8 } }, h('div', { style: { fontSize: 13, fontWeight: 700 } }, n.title), h('div', { style: { fontSize: 11, color: t.faint, fontWeight: 600, flex: '0 0 auto' } }, n.time)), h('div', { style: { fontSize: 12, color: t.sub, marginTop: 2, lineHeight: 1.4 } }, n.body)),
+            n.unread ? h('span', { style: { width: 8, height: 8, borderRadius: '50%', background: t.blue, flex: '0 0 auto', alignSelf: 'center' } }) : null);
+          return h('div', { style: { position: 'absolute', top: 'calc(100% + 12px)', right: 0, zIndex: 40, width: 366, background: '#fff', borderRadius: 14, border: '1px solid ' + t.line, boxShadow: '0 16px 40px rgba(17,24,39,0.18)', overflow: 'hidden', animation: 'apPop .15s ease-out' } },
+            h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid ' + t.line2 } }, h('div', { style: { fontSize: 14.5, fontWeight: 800 } }, 'Notifications'), h('div', { onClick: () => this.toast('All marked read'), style: { fontSize: 12.5, color: t.blue, fontWeight: 700, cursor: 'pointer' } }, 'Mark all read')),
+            h('div', { className: 'ap-scroll', style: { maxHeight: 348, overflowY: 'auto' } }, this.state.notifs.map(item)),
+            h('div', { onClick: () => { this.setState({ notifOpen: false, view: 'audit' }); }, style: { textAlign: 'center', padding: '12px', fontSize: 13, color: t.blue, fontWeight: 700, cursor: 'pointer', borderTop: '1px solid ' + t.line2 } }, 'View all activity'));
+        }
+
+        // ---------------- VIEWS ----------------
+        dashboardView() {
+          const t = this.t(), h = React.createElement;
+          const bars = [42, 55, 48, 68, 60, 75, 70, 82, 78, 90, 85, 96];
+          const months = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+          const approvals = this.state.hostQueue.map(x => ({ kind: 'host', d: x })).concat(this.state.listingQueue.map(x => ({ kind: 'listing', d: x }))).slice(0, 3);
+          const approvalRow = (a) => {
+            const isHost = a.kind === 'host', d = a.d;
+            return h('div', { key: d.id, style: { display: 'flex', alignItems: 'center', gap: 13, padding: '13px 0', borderBottom: '1px solid ' + t.line2 } },
+              h('div', { style: { width: 40, height: 40, borderRadius: 11, background: '#DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' } }, this.icon(isHost ? 'building' : 'pin', { size: 19, color: isHost ? t.orange : t.blue })),
+              h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontSize: 13.5, fontWeight: 700 } }, isHost ? d.name : d.title), h('div', { style: { fontSize: 12, color: t.sub, marginTop: 1 } }, isHost ? d.place : (d.host + ' · ' + d.tags[d.tags.length - 1]))),
+              this.badge(isHost ? 'Host' : 'Listing', 'blue'),
+              h('div', { style: { display: 'flex', gap: 7, marginLeft: 6 } },
+                h('div', { onClick: () => isHost ? this.approveHost(d.id, d.name) : this.approveListing(d.id, d.title), style: { width: 32, height: 32, borderRadius: 9, background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } }, this.icon('check', { size: 16, color: t.green, sw: 2.4 })),
+                h('div', { onClick: () => isHost ? this.rejectHost(d.id, d.name) : this.removeListing(d.id, d.title), style: { width: 32, height: 32, borderRadius: 9, background: '#FEE2E2', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } }, this.icon('x', { size: 16, color: t.red, sw: 2.4 }))));
+          };
+          const pendCount = this.state.hostQueue.length + this.state.listingQueue.length;
+
+          return h('div', null,
+            this.pageHead('Dashboard', 'Platform overview · May 2026', h('div', { style: { display: 'flex', gap: 10 } }, this.btn('Last 30 days', { icon: this.icon('clock', { size: 15, color: t.sub }) }), this.btn('Export', { kind: 'dark', icon: this.icon('download', { size: 15, color: '#fff' }), onClick: () => this.toast('Dashboard exported to CSV') }))),
+            h('div', { style: { display: 'flex', gap: 16, marginBottom: 16 } },
+              this.kpi('Revenue (MTD)', '£48,210', '+12.4%', true, 'pound', '#DCFCE7', t.green),
+              this.kpi('Active bookings', '1,284', '+6.1%', true, 'ticket', '#DBEAFE', t.blue),
+              this.kpi('Active users', '8,640', '+9.3%', true, 'users', '#EDE9FE', t.purple),
+              this.kpi('Active hosts', '312', '+4', true, 'building', '#DBEAFE', t.blue)),
+            h('div', { style: { display: 'flex', gap: 16, marginBottom: 16 } },
+              h('div', { style: { flex: 2 } }, this.card(h('div', null,
+                this.cardTitle('Revenue & bookings', this.badge('+12.4% MoM', 'green')),
+                h('div', { style: { padding: '22px 22px 16px' } },
+                  h('div', { style: { display: 'flex', alignItems: 'flex-end', gap: 10, height: 180 } }, bars.map((b, i) => h('div', { key: i, style: { flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 6, height: '100%' } },
+                    h('div', { style: { width: '100%', maxWidth: 30, height: b + '%', borderRadius: '6px 6px 0 0', background: i === 11 ? t.blue : '#DBEAFE' } }),
+                    h('div', { style: { fontSize: 11, color: t.faint, fontWeight: 600 } }, months[i])))))))),
+              h('div', { style: { flex: 1 } }, this.card(h('div', null,
+                this.cardTitle('Pending approvals', this.badge(String(pendCount), pendCount ? 'amber' : 'gray')),
+                h('div', { style: { padding: '4px 20px 14px' } },
+                  approvals.length ? approvals.map(approvalRow) : h('div', { style: { padding: '24px 0', textAlign: 'center', fontSize: 13, color: t.faint, fontWeight: 600 } }, 'All caught up — nothing pending'),
+                  h('div', { onClick: () => this.setState({ view: 'hosts' }), style: { textAlign: 'center', paddingTop: 14, fontSize: 13, color: t.blue, fontWeight: 700, cursor: 'pointer' } }, 'Go to approvals →')))))),
+            h('div', { style: { display: 'flex', gap: 16 } },
+              h('div', { style: { flex: 2 } }, this.card(h('div', null,
+                this.cardTitle('Recent bookings', this.btn('View all', { sm: true, onClick: () => this.setState({ view: 'bookings' }) })),
+                this.table(
+                  [{ label: 'Driver', flex: 2 }, { label: 'Space', flex: 2 }, { label: 'Status' }, { label: 'Amount', right: true }],
+                  this.state.bookings.map(b => [this.nameCell(b.initials, b.driver, '', b.color), b.space, this.badge(b.status, b.kind), h('b', null, b.amount)]))))),
+              h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', gap: 16 } },
+                this.card(h('div', { style: { padding: '18px 20px' } },
+                  h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } }, h('div', { style: { width: 38, height: 38, borderRadius: 10, background: '#FEE2E2', display: 'flex', alignItems: 'center', justifyContent: 'center' } }, this.icon('alert', { size: 19, color: t.red })), h('div', null, h('div', { style: { fontSize: 14, fontWeight: 800 } }, '7 failed payments'), h('div', { style: { fontSize: 12, color: t.sub, marginTop: 1 } }, '£142.30 needs attention'))),
+                  h('div', { style: { marginTop: 14 } }, this.btn('Review failed payments', { kind: 'red', sm: true, onClick: () => this.setState({ view: 'payments' }) })))),
+                this.card(h('div', { style: { padding: '18px 20px' } },
+                  h('div', { style: { fontSize: 13, color: t.sub, fontWeight: 600 } }, 'Occupancy rate'),
+                  h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 6 } }, h('div', { style: { fontSize: 30, fontWeight: 900, letterSpacing: '-1px' } }, '78%'), this.badge('+5%', 'green')),
+                  h('div', { style: { height: 8, borderRadius: 100, background: t.line, overflow: 'hidden', marginTop: 14 } }, h('div', { style: { width: '78%', height: '100%', background: t.grad } })))))));
+        }
+
+        usersView() {
+          const t = this.t(), h = React.createElement;
+          const skind = (s) => s === 'Active' ? 'green' : (s === 'Suspended' ? 'amber' : 'red');
+          const rows = this.state.users.filter(u => (this.matchQ(u.name) || this.matchQ(u.email)) && (this.state.fRole === 'All roles' || u.roles.indexOf(this.state.fRole) !== -1) && (this.state.fStatus === 'All status' || u.status === this.state.fStatus));
+          const ps = 4, pages = Math.max(1, Math.ceil(rows.length / ps)), cur = Math.min(this.state.userPage || 0, pages - 1);
+          const pageRows = rows.slice(cur * ps, cur * ps + ps);
+          return h('div', null,
+            this.pageHead('Users', rows.length + ' shown · 8,640 accounts · 312 hosts', this.btn('Export CSV', { kind: 'dark', icon: this.icon('download', { size: 15, color: '#fff' }), onClick: () => this.toast('Users exported to CSV') })),
+            this.card(h('div', null,
+              h('div', { style: { display: 'flex', gap: 12, padding: '14px 20px', borderBottom: '1px solid ' + t.line2 } },
+                this.searchBox('Search by name or email'),
+                this.dropdown('chevron', 'uRole', 'fRole', ['All roles', 'Driver', 'Host']), this.dropdown('filter', 'uStatus', 'fStatus', ['All status', 'Active', 'Suspended', 'Banned'])),
+              this.table(
+                [{ label: 'User', flex: 2.4 }, { label: 'Roles', flex: 1.3 }, { label: 'Status' }, { label: 'Bookings' }, { label: 'Joined', flex: 1.2 }, { label: '', flex: 1.3, right: true }],
+                pageRows.map(u => [
+                  this.nameCell(u.initials, u.name, u.email, u.color),
+                  h('div', { style: { display: 'flex', gap: 5 } }, u.roles.map(role => this.badge(role, 'blue'))),
+                  this.badge(u.status, skind(u.status)),
+                  String(u.bookings), u.joined,
+                  h('div', { style: { display: 'flex', gap: 7 } },
+                    u.status === 'Banned' || u.status === 'Suspended' ? this.btn('Reinstate', { sm: true, onClick: () => this.setUserStatus(u.id, 'Active') }) : this.btn('Suspend', { sm: true, onClick: () => this.setUserStatus(u.id, 'Suspended') }),
+                    this.btn('View', { sm: true, kind: 'dark', onClick: () => this.openModal('user', u) }))
+                ])),
+              this.pager(rows.length, cur, 'userPage', ps))));
+        }
+
+        hostsView() {
+          const t = this.t(), h = React.createElement;
+          const docItem = (ic, label, done) => h('div', { key: label, style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: done ? t.ink : t.faint } }, h('div', { style: { width: 20, height: 20, borderRadius: '50%', background: done ? '#DCFCE7' : t.line, display: 'flex', alignItems: 'center', justifyContent: 'center' } }, done ? this.icon('check', { size: 12, color: t.green, sw: 3 }) : null), label);
+          const appCard = (host) => this.card(h('div', { style: { padding: 18 } },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 12 } }, this.avatar(host.initials, host.color), h('div', { style: { flex: 1 } }, h('div', { style: { fontSize: 15, fontWeight: 800 } }, host.name), h('div', { style: { fontSize: 12.5, color: t.sub, marginTop: 1 } }, host.place)), this.badge('Pending', 'amber')),
+            h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 14, margin: '16px 0', padding: '14px 0', borderTop: '1px solid ' + t.line2, borderBottom: '1px solid ' + t.line2 } }, docItem('id', 'Photo ID verified', host.docs.id), docItem('pin', 'Address confirmed', host.docs.addr), docItem('bank', 'Bank account', host.docs.bank), docItem('shield', 'Terms accepted', host.docs.terms)),
+            h('div', { style: { display: 'flex', gap: 10 } }, this.btn('Approve host', { kind: 'green', icon: this.icon('check', { size: 15, color: '#fff', sw: 2.4 }), onClick: () => this.approveHost(host.id, host.name) }), this.btn('Reject', { kind: 'red', onClick: () => this.rejectHost(host.id, host.name) }), this.btn('View documents', { icon: this.icon('eye', { size: 15, color: t.sub }), onClick: () => this.openModal('hostDocs', host) }))), { style: { flex: 1 } });
+          const queue = this.state.hostQueue;
+          return h('div', null,
+            this.pageHead('Hosts', '312 active · ' + queue.length + ' pending verification', this.btn('Verification settings', { onClick: () => this.toast('Verification settings coming soon') })),
+            h('div', { style: { fontSize: 13, fontWeight: 800, color: t.ink, margin: '0 0 12px' } }, 'Approval queue'),
+            queue.length ? h('div', { style: { display: 'flex', gap: 16, marginBottom: 24 } }, queue.map(appCard).concat(queue.length === 1 ? [h('div', { key: 'sp', style: { flex: 1 } })] : [])) : this.card(h('div', { style: { padding: '28px', textAlign: 'center', fontSize: 13.5, color: t.faint, fontWeight: 600 } }, 'Queue clear — no hosts awaiting verification'), { style: { marginBottom: 24 } }),
+            this.card(h('div', null,
+              this.cardTitle('Verified hosts'),
+              this.table(
+                [{ label: 'Host', flex: 2.2 }, { label: 'Spaces' }, { label: 'Earnings (MTD)', flex: 1.2 }, { label: 'Rating' }, { label: 'Status' }, { label: '', right: true }],
+                [
+                  [this.nameCell('CP', 'CityPark Group', '', 'linear-gradient(135deg,#0A84FF,#1D4ED8)'), '14', h('b', null, '£4,820'), '4.9 ★', this.badge('Verified', 'green'), this.btn('Manage', { sm: true, onClick: () => this.toast('Opening CityPark Group') })],
+                  [this.nameCell('RW', 'Riverside Wharf', '', 'linear-gradient(135deg,#34D399,#0F766E)'), '6', h('b', null, '£1,240'), '4.7 ★', this.badge('Verified', 'green'), this.btn('Manage', { sm: true, onClick: () => this.toast('Opening Riverside Wharf') })],
+                  [this.nameCell('SB', 'S. Bello', '', 'linear-gradient(135deg,#A78BFA,#6D28D9)'), '2', h('b', null, '£380'), '4.8 ★', this.badge('Suspended', 'amber'), this.btn('Manage', { sm: true, onClick: () => this.toast('Opening S. Bello') })],
+                ]))));
+        }
+
+        listingsView() {
+          const t = this.t(), h = React.createElement;
+          const tab = this.state.listingTab;
+          const moderationCard = (l) => this.card(h('div', null,
+            h('div', { style: { height: 130, position: 'relative', background: t.line } }, h('img', { src: l.img, alt: '', style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' } }), h('div', { style: { position: 'absolute', top: 10, left: 10 } }, this.badge('Pending review', 'amber'))),
+            h('div', { style: { padding: 16 } },
+              h('div', { style: { fontSize: 15, fontWeight: 800 } }, l.title),
+              h('div', { style: { fontSize: 12.5, color: t.sub, marginTop: 2 } }, l.host + ' · £' + l.price + '/hr'),
+              h('div', { style: { display: 'flex', gap: 6, margin: '10px 0 14px' } }, l.tags.map(tg => h('div', { key: tg, style: { padding: '3px 9px', borderRadius: 7, background: '#EFF6FF', color: t.blue, fontSize: 11, fontWeight: 700 } }, tg))),
+              h('div', { style: { display: 'flex', gap: 8 } }, this.btn('Approve', { kind: 'green', sm: true, icon: this.icon('check', { size: 14, color: '#fff', sw: 2.4 }), onClick: () => this.approveListing(l.id, l.title) }), this.btn('Hide', { sm: true, onClick: () => this.hideListing(l.id, l.title) }), this.btn('Remove', { kind: 'red', sm: true, onClick: () => this.removeListing(l.id, l.title) })))), { style: { flex: '0 0 calc(33.333% - 11px)' } });
+          const tabs = ['Pending (' + this.state.listingQueue.length + ')', 'Published', 'Suspended', 'Reported (2)'];
+          let body;
+          if (tab === 'Pending') {
+            body = this.state.listingQueue.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 16 } }, this.state.listingQueue.map(moderationCard)) : this.card(h('div', { style: { padding: '40px', textAlign: 'center', fontSize: 13.5, color: t.faint, fontWeight: 600 } }, 'No listings awaiting review'));
+          } else if (tab === 'Published') {
+            body = this.card(h('div', null, this.cardTitle('Published listings · 1,047'), this.table(
+              [{ label: 'Space', flex: 2 }, { label: 'Host', flex: 1.5 }, { label: 'Price' }, { label: 'Rating' }, { label: 'Status' }, { label: '', right: true }],
+              [
+                ['Heathrow T5 Secure', 'CityPark Group', '£3.50/hr', '4.9 ★', this.badge('Published', 'green'), this.btn('Edit', { sm: true, onClick: () => this.toast('Editing listing') })],
+                ['Kew Riverside Lot', 'Riverside Wharf', '£2.20/hr', '4.7 ★', this.badge('Published', 'green'), this.btn('Edit', { sm: true, onClick: () => this.toast('Editing listing') })],
+                ['Bath Road Park', 'CityPark Group', '£4.10/hr', '4.8 ★', this.badge('Published', 'green'), this.btn('Edit', { sm: true, onClick: () => this.toast('Editing listing') })],
+              ])));
+          } else if (tab === 'Suspended') {
+            body = this.card(h('div', { style: { padding: '40px', textAlign: 'center', fontSize: 13.5, color: t.faint, fontWeight: 600 } }, 'No suspended listings'));
+          } else {
+            body = this.card(h('div', null, this.cardTitle('Reported listings · 2'), this.table(
+              [{ label: 'Space', flex: 2 }, { label: 'Reason', flex: 2 }, { label: 'Reports' }, { label: '', right: true }],
+              [
+                ['Camden Lock Bays', 'Listing inaccurate vs photos', '3', h('div', { style: { display: 'flex', gap: 7 } }, this.btn('Keep', { sm: true }), this.btn('Remove', { sm: true, kind: 'red' }))],
+                ['Shoreditch Yard', 'Pricing dispute', '1', h('div', { style: { display: 'flex', gap: 7 } }, this.btn('Keep', { sm: true }), this.btn('Remove', { sm: true, kind: 'red' }))],
+              ])));
+          }
+          return h('div', null,
+            this.pageHead('Listings', '1,047 published · ' + this.state.listingQueue.length + ' awaiting approval'),
+            h('div', { style: { display: 'flex', gap: 8, marginBottom: 18 } }, tabs.map((label, i) => { const key = label.split(' ')[0]; const active = key === tab; return h('div', { key: label, onClick: () => this.setState({ listingTab: key }), style: { padding: '8px 16px', borderRadius: 100, fontSize: 13, fontWeight: 700, cursor: 'pointer', background: active ? t.ink : '#fff', color: active ? '#fff' : t.sub, border: '1px solid ' + (active ? t.ink : t.line) } }, label); })),
+            body);
+        }
+
+        bookingsView() {
+          const t = this.t(), h = React.createElement;
+          const bk = this.state.bookings.filter(b => (this.matchQ(b.ref) || this.matchQ(b.driver) || this.matchQ(b.space)) && (this.state.fBkStatus === 'All statuses' || b.status === this.state.fBkStatus));
+          const psB = 3, pagesB = Math.max(1, Math.ceil(bk.length / psB)), curB = Math.min(this.state.bkPage || 0, pagesB - 1);
+          const bkPg = bk.slice(curB * psB, curB * psB + psB);
+          return h('div', null,
+            this.pageHead('Bookings', '1,284 active · 38,210 all-time', this.btn('Export CSV', { kind: 'dark', icon: this.icon('download', { size: 15, color: '#fff' }), onClick: () => this.toast('Bookings exported to CSV') })),
+            h('div', { style: { display: 'flex', gap: 16, marginBottom: 16 } },
+              this.kpi('Confirmed', '842', '+18', true, 'check', '#DBEAFE', t.blue),
+              this.kpi('Active now', '184', null, true, 'car', '#DCFCE7', t.green),
+              this.kpi('Cancelled (30d)', '76', '−9', true, 'x', '#FEE2E2', t.red),
+              this.kpi('Refunded (30d)', '£842', '+4%', false, 'pound', '#FEF3C7', t.amber)),
+            this.card(h('div', null,
+              h('div', { style: { display: 'flex', gap: 12, padding: '14px 20px', borderBottom: '1px solid ' + t.line2 } },
+                this.searchBox('Search booking ref, driver or space'),
+                this.dropdown('chevron', 'bkStatus', 'fBkStatus', ['All statuses', 'Active', 'Confirmed', 'Completed', 'Refunded', 'Cancelled']), this.btn('Date range', { icon: this.icon('clock', { size: 14, color: t.sub }), onClick: () => this.toast('Date range filter') })),
+              this.table(
+                [{ label: 'Ref' }, { label: 'Driver', flex: 1.6 }, { label: 'Space', flex: 1.6 }, { label: 'Time', flex: 1.5 }, { label: 'Status' }, { label: 'Amount', right: true }, { label: '', right: true, flex: 1.3 }],
+                bkPg.map(b => [b.ref, this.nameCell(b.initials, b.driver, '', b.color), b.space, b.time, this.badge(b.status, b.kind), h('b', null, b.amount), this.btn('Manage', { sm: true, onClick: () => this.openModal('booking', b) })])),
+              this.pager(bk.length, curB, 'bkPage', psB))));
+        }
+
+        paymentsView() {
+          const t = this.t(), h = React.createElement;
+          return h('div', null,
+            this.pageHead('Payments & payouts', 'Gross £48,210 · commission £7,231 (15%)', this.btn('Process payouts', { kind: 'primary', icon: this.icon('bank', { size: 15, color: '#fff' }), onClick: () => this.openModal('payouts') })),
+            h('div', { style: { display: 'flex', gap: 16, marginBottom: 16 } },
+              this.kpi('Gross volume', '£48,210', '+12%', true, 'pound', '#DCFCE7', t.green),
+              this.kpi('Platform commission', '£7,231', '+12%', true, 'tag', '#DBEAFE', t.blue),
+              this.kpi('Pending payouts', '£12,480', null, true, 'bank', '#FFEDD5', t.orange),
+              this.kpi('Refunds (30d)', '£842', '+4%', false, 'x', '#FEE2E2', t.red)),
+            h('div', { style: { display: 'flex', gap: 16 } },
+              h('div', { style: { flex: 1.5 } }, this.card(h('div', null,
+                this.cardTitle('Transactions', this.btn('Filter', { sm: true, icon: this.icon('filter', { size: 13, color: t.sub }) })),
+                this.table(
+                  [{ label: 'Txn' }, { label: 'Type', flex: 1.2 }, { label: 'Method', flex: 1.2 }, { label: 'Status' }, { label: 'Amount', right: true }],
+                  [
+                    ['#T-9921', 'Booking', 'Visa •••• 4821', this.badge('Settled', 'green'), h('b', null, '£11.90')],
+                    ['#T-9920', 'Top-up', 'PayPal', this.badge('Settled', 'green'), h('b', null, '£50.00')],
+                    ['#T-9918', 'Refund', 'Visa •••• 7733', this.badge('Processed', 'blue'), h('b', { style: { color: t.red } }, '−£7.00')],
+                    ['#T-9915', 'Booking', 'Mastercard •••• 1180', this.badge('Failed', 'red'), h('b', null, '£14.00')],
+                  ])))),
+              h('div', { style: { flex: 1 } }, this.card(h('div', null,
+                this.cardTitle('Upcoming payouts'),
+                this.table(
+                  [{ label: 'Host', flex: 1.6 }, { label: 'Date' }, { label: 'Amount', right: true }],
+                  [
+                    [this.nameCell('CP', 'CityPark Group', '', 'linear-gradient(135deg,#0A84FF,#1D4ED8)'), '01 Jun', h('b', null, '£4,820')],
+                    [this.nameCell('JP', 'JetPark Ltd', '', 'linear-gradient(135deg,#FB923C,#C2410C)'), '01 Jun', h('b', null, '£312')],
+                    [this.nameCell('RW', 'Riverside Wharf', '', 'linear-gradient(135deg,#34D399,#0F766E)'), '01 Jun', h('b', null, '£1,240')],
+                  ])))) ));
+        }
+
+        promoView() {
+          const t = this.t(), h = React.createElement;
+          const pr = this.state.promos.filter(p => this.matchQ(p.code));
+          const pPs = 5, pPages = Math.max(1, Math.ceil(pr.length / pPs)), pCur = Math.min(this.state.promoPage || 0, pPages - 1);
+          const prPg = pr.slice(pCur * pPs, pCur * pPs + pPs);
+          return h('div', null,
+            this.pageHead('Promo codes', this.state.promos.filter(p => p.active).length + ' active campaigns', this.btn('Create code', { kind: 'primary', icon: this.icon('plus', { size: 15, color: '#fff' }), onClick: () => this.openPromo(null) })),
+            this.card(h('div', null,
+              this.table(
+                [{ label: 'Code', flex: 1.3 }, { label: 'Type', flex: 1.3 }, { label: 'Value' }, { label: 'Usage', flex: 1.2 }, { label: 'Expires', flex: 1.1 }, { label: 'Status' }, { label: '', right: true, flex: 1.2 }],
+                prPg.map(p => [
+                  h('b', { style: { letterSpacing: '.5px' } }, p.code), p.type, p.value, p.usage, p.expires,
+                  h('div', { onClick: () => this.togglePromo(p.code), style: { cursor: 'pointer' } }, this.badge(p.active ? 'Active' : 'Paused', p.active ? 'green' : 'gray')),
+                  h('div', { style: { display: 'flex', gap: 7 } }, this.btn(p.active ? 'Pause' : 'Activate', { sm: true, onClick: () => this.togglePromo(p.code) }), this.btn('Edit', { sm: true, kind: 'dark', onClick: () => this.openPromo(p) }))
+                ])),
+              this.pager(pr.length, pCur, 'promoPage', pPs))));
+        }
+
+        reviewsView() {
+          const t = this.t(), h = React.createElement;
+          const stars = (n) => h('div', { style: { display: 'flex', gap: 2 } }, [1, 2, 3, 4, 5].map(i => h('svg', { key: i, width: 14, height: 14, viewBox: '0 0 24 24', fill: i <= n ? '#EAB308' : '#E5E7EB' }, h('path', { d: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17l-5.2 2.6 1-5.8L3.5 9.7l5.9-.9L12 3.5Z' }))));
+          const rev = (r) => this.card(h('div', { style: { padding: 18 } },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 11 } }, this.avatar(r.initials, r.color), h('div', { style: { flex: 1 } }, h('div', { style: { fontSize: 14, fontWeight: 700 } }, r.name), h('div', { style: { fontSize: 12, color: t.sub, marginTop: 1 } }, r.space)), r.flagged ? this.badge('Reported', 'red') : stars(r.rating)),
+            h('div', { style: { fontSize: 13.5, color: t.ink, lineHeight: 1.6, margin: '12px 0 14px' } }, r.text),
+            h('div', { style: { display: 'flex', gap: 8 } }, this.btn('Keep', { sm: true, kind: 'ghost', onClick: () => this.toast('Review kept') }), this.btn('Remove', { sm: true, kind: 'red', onClick: () => this.removeReview(r.id) }), r.flagged ? this.btn('Investigate report', { sm: true, onClick: () => this.openModal('review', r) }) : null)), { style: { flex: '0 0 calc(50% - 8px)' } });
+          return h('div', null,
+            this.pageHead('Reviews moderation', '12,840 reviews · ' + this.state.reviews.filter(r => r.flagged).length + ' reported'),
+            this.state.reviews.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 16 } }, this.state.reviews.map(rev)) : this.card(h('div', { style: { padding: '40px', textAlign: 'center', fontSize: 13.5, color: t.faint, fontWeight: 600 } }, 'No reviews to moderate')));
+        }
+
+        reportsView() {
+          const t = this.t(), h = React.createElement;
+          const bars = [50, 62, 58, 70, 66, 78, 74, 85, 80, 90, 88, 96];
+          const loc = (name, pct, val) => h('div', { key: name, style: { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0' } }, h('div', { style: { flex: '0 0 140px', fontSize: 13, fontWeight: 600 } }, name), h('div', { style: { flex: 1, height: 8, borderRadius: 100, background: t.line, overflow: 'hidden' } }, h('div', { style: { width: pct + '%', height: '100%', background: t.grad } })), h('div', { style: { flex: '0 0 60px', textAlign: 'right', fontSize: 13, fontWeight: 700 } }, val));
+          const peak = [30, 45, 70, 90, 75, 55, 40, 60, 85, 95, 70, 50];
+          return h('div', null,
+            this.pageHead('Reports & analytics', 'Business performance · ' + this.state.reportRange, h('div', { style: { display: 'flex', gap: 10 } }, this.dropdown('chevron', 'repRange', 'reportRange', ['Today', 'Last 7 days', 'Last 30 days', 'This month', 'This quarter', 'This year']), this.btn('Export PDF', { kind: 'dark', icon: this.icon('download', { size: 15, color: '#fff' }), onClick: () => this.toast('Report exported to PDF') }))),
+            h('div', { style: { display: 'flex', gap: 16, marginBottom: 16 } },
+              this.kpi('Revenue', '£48,210', '+12.4%', true, 'pound', '#DCFCE7', t.green),
+              this.kpi('Bookings', '8,210', '+9%', true, 'ticket', '#DBEAFE', t.blue),
+              this.kpi('Conversion', '6.8%', '+0.4%', true, 'chart', '#EDE9FE', t.purple),
+              this.kpi('Repeat customers', '54%', '+3%', true, 'users', '#FFEDD5', t.orange)),
+            h('div', { style: { display: 'flex', gap: 16, marginBottom: 16 } },
+              h('div', { style: { flex: 2 } }, this.card(h('div', null, this.cardTitle('Revenue trend'), h('div', { style: { padding: '22px' } }, h('div', { style: { display: 'flex', alignItems: 'flex-end', gap: 8, height: 160 } }, bars.map((b, i) => h('div', { key: i, style: { flex: 1, height: b + '%', borderRadius: '5px 5px 0 0', background: i === 11 ? t.blue : '#DBEAFE' } }))))))),
+              h('div', { style: { flex: 1 } }, this.card(h('div', null, this.cardTitle('Peak booking hours'), h('div', { style: { padding: '22px' } }, h('div', { style: { display: 'flex', alignItems: 'flex-end', gap: 5, height: 160 } }, peak.map((b, i) => h('div', { key: i, style: { flex: 1, height: b + '%', borderRadius: 3, background: b > 85 ? t.orange : '#E5E7EB' } }))), h('div', { style: { display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 11, color: t.faint, fontWeight: 600 } }, h('span', null, '00:00'), h('span', null, '12:00'), h('span', null, '23:00'))))))),
+            this.card(h('div', null, this.cardTitle('Most popular locations'), h('div', { style: { padding: '8px 20px 16px' } }, loc('Heathrow T5', 96, '£8.2k'), loc('Gatwick North', 72, '£6.1k'), loc('Kew Riverside', 54, '£4.4k'), loc('Camden Lock', 38, '£3.0k'), loc('Bath Road Park', 22, '£1.8k')))));
+        }
+
+        auditView() {
+          const t = this.t(), h = React.createElement;
+          const events = [
+            ['SA', 'S. Admin', 'approved host', 'JetPark Ltd', 'Today · 14:32 · Operations', ['Approval', 'green'], 'linear-gradient(135deg,#0A84FF,#1D4ED8)'],
+            ['FN', 'F. Nartey', 'processed refund', '£7.00 · PR-4811', 'Today · 13:10 · Finance', ['Refund', 'amber'], 'linear-gradient(135deg,#16A34A,#0F766E)'],
+            ['SA', 'S. Admin', 'banned user', 'Lucy Nguyen', 'Today · 11:48 · Operations', ['User', 'red'], 'linear-gradient(135deg,#0A84FF,#1D4ED8)'],
+            ['RM', 'R. Mensah', 'approved listing', 'Waterloo Arches', 'Today · 10:05 · Operations', ['Approval', 'green'], 'linear-gradient(135deg,#34D399,#0F766E)'],
+            ['OP', 'O. Park', 'removed review', 'on Camden Lock Bays', 'Yest · 17:22 · Support', ['Content', 'purple'], 'linear-gradient(135deg,#A78BFA,#6D28D9)'],
+            ['FN', 'F. Nartey', 'edited promo code', 'SUMMER20', 'Yest · 09:05 · Marketing', ['Config', 'blue'], 'linear-gradient(135deg,#16A34A,#0F766E)'],
+            ['TK', 'T. Kwame', 'created promo code', 'EVCHARGE', 'Yest · 08:40 · Marketing', ['Config', 'blue'], 'linear-gradient(135deg,#22D3EE,#0E7490)'],
+            ['RM', 'R. Mensah', 'suspended user', 'Priya Shah', '21 May · 16:18 · Operations', ['User', 'red'], 'linear-gradient(135deg,#34D399,#0F766E)'],
+            ['SA', 'S. Admin', 'changed role', 'F. Nartey → Finance', '21 May · 09:12 · Super Admin', ['Permission', 'orange'], 'linear-gradient(135deg,#0A84FF,#1D4ED8)'],
+            ['SA', 'S. Admin', 'logged in', 'from 81.2.x.x', '20 May · 08:30 · Super Admin', ['Auth', 'gray'], 'linear-gradient(135deg,#0A84FF,#1D4ED8)'],
+          ];
+          const ps = 6, pages = Math.max(1, Math.ceil(events.length / ps)), cur = Math.min(this.state.auditPage || 0, pages - 1);
+          const ev = (e) => h('div', { key: e[1] + e[4], style: { display: 'flex', alignItems: 'center', gap: 13, padding: '14px 20px', borderBottom: '1px solid ' + t.line2 } },
+            this.avatar(e[0], e[6]),
+            h('div', { style: { flex: 1 } }, h('div', { style: { fontSize: 13.5 } }, h('b', null, e[1]), ' ' + e[2] + ' ', h('b', null, e[3])), h('div', { style: { fontSize: 12, color: t.faint, marginTop: 1 } }, e[4])),
+            this.badge(e[5][0], e[5][1]));
+          return h('div', null,
+            this.pageHead('Audit log', events.length + ' recent actions · immutably recorded', this.btn('Export', { kind: 'dark', icon: this.icon('download', { size: 15, color: '#fff' }), onClick: () => this.toast('Audit log exported') })),
+            this.card(h('div', null,
+              events.slice(cur * ps, cur * ps + ps).map(ev),
+              this.pager(events.length, cur, 'auditPage', ps))));
+        }
+
+        setMemberRole(id, role) { this.setState({ team: this.state.team.map(m => m.id === id ? Object.assign({}, m, { role: role }) : m), openMenu: null }); this.toast('Role updated to ' + role); }
+        removeMember(id, name) { this.setState({ team: this.state.team.filter(m => m.id !== id) }); this.toast(name + ' removed from team'); }
+        openInvite() { this.setState({ modal: { type: 'invite' }, form: { iname: '', iemail: '', irole: 'Operations' } }); }
+        saveInvite() { const f = this.state.form || {}; const nm = (f.iname || 'New Admin').trim(); const init = nm.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(); this.setState({ team: this.state.team.concat([{ id: 'a' + Date.now(), initials: init || 'NA', name: nm, email: f.iemail || 'new@parkandrelax.com', role: f.irole || 'Read-Only Auditor', color: 'linear-gradient(135deg,#0A84FF,#1D4ED8)', last: 'Invited' }]) }); this.closeModal(); this.toast('Invitation sent to ' + (f.iemail || 'new admin')); }
+
+        teamView() {
+          const t = this.t(), h = React.createElement;
+          const roles = ['Super Admin', 'Operations', 'Finance', 'Customer Support', 'Marketing', 'Read-Only Auditor'];
+          const roleKind = { 'Super Admin': 'blue', 'Operations': 'green', 'Finance': 'amber', 'Customer Support': 'purple', 'Marketing': 'orange', 'Read-Only Auditor': 'gray' };
+          const roleSelect = (m) => {
+            const open = this.state.openMenu === 'role-' + m.id;
+            return h('div', { style: { position: 'relative' } },
+              h('div', { onClick: () => this.toggleMenu('role-' + m.id), style: { cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 } }, this.badge(m.role, roleKind[m.role] || 'gray'), this.icon('chevron', { size: 13, color: t.faint, sw: 2.2 })),
+              open ? h('div', { style: { position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 25, background: '#fff', borderRadius: 12, border: '1px solid ' + t.line, boxShadow: '0 12px 30px rgba(17,24,39,0.16)', padding: 6, minWidth: 200, animation: 'apPop .14s ease-out' } },
+                roles.map(r => h('div', { key: r, onClick: () => this.setMemberRole(m.id, r), style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 11px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', background: r === m.role ? t.bg : 'transparent' } }, r, r === m.role ? this.icon('check', { size: 14, color: t.blue, sw: 2.4 }) : null))) : null);
+          };
+          const caps = [
+            ['Approve hosts & listings', [1, 1, 0, 0, 0, 0]],
+            ['Manage users (suspend / ban)', [1, 1, 0, 1, 0, 0]],
+            ['Process refunds & payouts', [1, 0, 1, 0, 0, 0]],
+            ['Create & edit promo codes', [1, 0, 1, 0, 1, 0]],
+            ['Moderate reviews', [1, 1, 0, 1, 0, 0]],
+            ['View reports & exports', [1, 1, 1, 1, 1, 1]],
+            ['Manage team & roles', [1, 0, 0, 0, 0, 0]],
+          ];
+          const dot = (on) => on ? h('div', { style: { width: 22, height: 22, borderRadius: '50%', background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' } }, this.icon('check', { size: 13, color: t.green, sw: 3 })) : h('div', { style: { width: 10, height: 2, borderRadius: 2, background: '#D1D5DB', margin: '0 auto' } });
+          const tPs = 5, tPages = Math.max(1, Math.ceil(this.state.team.length / tPs)), tCur = Math.min(this.state.teamPage || 0, tPages - 1);
+          const teamPg = this.state.team.slice(tCur * tPs, tCur * tPs + tPs);
+          return h('div', null,
+            this.pageHead('Team & roles', this.state.team.length + ' admin accounts · 6 role types · RBAC', this.btn('Invite member', { kind: 'primary', icon: this.icon('plus', { size: 15, color: '#fff' }), onClick: () => this.openInvite() })),
+            this.card(h('div', null,
+              this.cardTitle('Admin accounts'),
+              this.table(
+                [{ label: 'Member', flex: 2.4 }, { label: 'Role', flex: 1.5 }, { label: 'Last active', flex: 1.2 }, { label: '', right: true, flex: 1.4 }],
+                teamPg.map(m => [
+                  this.nameCell(m.initials, m.name, m.email, m.color),
+                  roleSelect(m),
+                  h('span', { style: { color: t.sub } }, m.last),
+                  h('div', { style: { display: 'flex', gap: 7 } }, this.btn('Reset 2FA', { sm: true, onClick: () => this.toast('2FA reset for ' + m.name) }), m.role === 'Super Admin' ? null : this.btn('Remove', { sm: true, kind: 'red', onClick: () => this.removeMember(m.id, m.name) }))
+                ])),
+              this.pager(this.state.team.length, tCur, 'teamPage', tPs)), { style: { marginBottom: 16 } }),
+            this.card(h('div', null,
+              this.cardTitle('Permissions matrix', this.badge('Role-based access', 'blue')),
+              h('div', null,
+                h('div', { style: { display: 'flex', padding: '12px 20px', background: '#FAFBFC', borderBottom: '1px solid ' + t.line2 } },
+                  h('div', { style: { flex: 2.2, fontSize: 11.5, fontWeight: 700, color: t.faint, textTransform: 'uppercase', letterSpacing: '.4px' } }, 'Capability'),
+                  roles.map(r => h('div', { key: r, style: { flex: 1, textAlign: 'center', fontSize: 10, fontWeight: 700, color: t.faint, lineHeight: 1.3 } }, r.replace('Customer ', '').replace('Read-Only ', 'R/O ')))),
+                caps.map((c, ci) => h('div', { key: ci, style: { display: 'flex', alignItems: 'center', padding: '13px 20px', borderBottom: ci < caps.length - 1 ? '1px solid ' + t.line2 : 'none' } },
+                  h('div', { style: { flex: 2.2, fontSize: 13.5, fontWeight: 600, color: t.ink } }, c[0]),
+                  c[1].map((on, i) => h('div', { key: i, style: { flex: 1 } }, dot(on)))))))));
+        }
+
+        // ---------------- MODAL / DRAWER ----------------
+        shell(kind, title, sub, bodyEl, footerEl) {
+          const t = this.t(), h = React.createElement;
+          const drawer = kind === 'drawer';
+          const panel = h('div', { onClick: (e) => e.stopPropagation(), style: { background: '#fff', display: 'flex', flexDirection: 'column', maxHeight: drawer ? '100vh' : '88vh', width: drawer ? 520 : 460, height: drawer ? '100vh' : 'auto', borderRadius: drawer ? 0 : 18, overflow: 'hidden', boxShadow: '0 24px 60px rgba(0,0,0,0.3)', animation: (drawer ? 'apSlide' : 'apPop') + ' .22s ease-out' } },
+            h('div', { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, padding: '20px 22px', borderBottom: '1px solid ' + t.line2 } },
+              h('div', null, h('div', { style: { fontSize: 17, fontWeight: 800, letterSpacing: '-.3px' } }, title), sub ? h('div', { style: { fontSize: 13, color: t.sub, marginTop: 3 } }, sub) : null),
+              h('div', { onClick: () => this.closeModal(), style: { width: 34, height: 34, borderRadius: 9, background: t.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: '0 0 auto' } }, this.icon('x', { size: 18, color: t.sub }))),
+            h('div', { className: 'ap-scroll', style: { flex: 1, overflowY: 'auto', padding: '22px' } }, bodyEl),
+            footerEl ? h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 10, padding: '16px 22px', borderTop: '1px solid ' + t.line2, background: '#FAFBFC' } }, footerEl) : null);
+          return h('div', { onClick: () => this.closeModal(), style: { position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(8,22,40,0.55)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: drawer ? 'stretch' : 'center', justifyContent: drawer ? 'flex-end' : 'center', animation: 'apFade .15s ease-out' } }, panel);
+        }
+
+        modalLayer() {
+          const m = this.state.modal;
+          if (!m) return null;
+          const t = this.t(), h = React.createElement;
+          if (m.type === 'user') {
+            const u = m.data, skind = u.status === 'Active' ? 'green' : (u.status === 'Suspended' ? 'amber' : 'red');
+            const stat = (n, l) => h('div', { key: l, style: { flex: 1, textAlign: 'center', background: t.bg, borderRadius: 12, padding: '13px 8px' } }, h('div', { style: { fontSize: 19, fontWeight: 800 } }, n), h('div', { style: { fontSize: 11.5, color: t.sub, fontWeight: 600, marginTop: 2 } }, l));
+            const body = h('div', null,
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 } }, this.avatar(u.initials, u.color, 54), h('div', { style: { flex: 1 } }, h('div', { style: { fontSize: 18, fontWeight: 800 } }, u.name), h('div', { style: { fontSize: 13, color: t.sub, marginTop: 2 } }, u.email)), this.badge(u.status, skind)),
+              h('div', { style: { display: 'flex', gap: 10, marginBottom: 18 } }, stat(u.bookings, 'Bookings'), stat(u.spend, 'Lifetime spend'), stat(u.roles.length, 'Roles')),
+              h('div', { style: { fontSize: 12, fontWeight: 700, color: t.faint, textTransform: 'uppercase', letterSpacing: '.6px', marginBottom: 10 } }, 'Account'),
+              this.field('Phone', u.phone), this.field('Member since', u.joined),
+              h('div', { style: { display: 'flex', gap: 8, marginBottom: 18 } }, u.roles.map(r => this.badge(r, 'blue'))),
+              h('div', { style: { fontSize: 12, fontWeight: 700, color: t.faint, textTransform: 'uppercase', letterSpacing: '.6px', marginBottom: 10 } }, 'Recent bookings'),
+              this.card(this.table([{ label: 'Space', flex: 2 }, { label: 'Date' }, { label: 'Amount', right: true }], [['Heathrow T5 Secure', '13 May', h('b', null, '£11.90')], ['Kew Riverside Lot', '05 May', h('b', null, '£18.00')]])));
+            const footer = h('div', { style: { display: 'flex', gap: 10, width: '100%' } },
+              this.btn('Reset password', { icon: this.icon('key', { size: 15, color: t.sub }), onClick: () => { this.closeModal(); this.toast('Password reset link sent'); } }),
+              h('div', { style: { flex: 1 } }),
+              u.status === 'Active' ? this.btn('Suspend', { onClick: () => this.setUserStatus(u.id, 'Suspended') }) : this.btn('Reinstate', { kind: 'green', onClick: () => this.setUserStatus(u.id, 'Active') }),
+              this.btn('Ban account', { kind: 'redSolid', icon: this.icon('ban', { size: 15, color: '#fff' }), onClick: () => this.setUserStatus(u.id, 'Banned') }));
+            return this.shell('drawer', u.name, 'User · ' + u.id.toUpperCase(), body, footer);
+          }
+          if (m.type === 'hostDocs') {
+            const ho = m.data;
+            const doc = (ic, label, status) => h('div', { key: label, style: { display: 'flex', alignItems: 'center', gap: 13, padding: 14, border: '1px solid ' + t.line, borderRadius: 12, marginBottom: 10 } },
+              h('div', { style: { width: 46, height: 46, borderRadius: 10, background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' } }, this.icon(ic, { size: 22, color: t.blue })),
+              h('div', { style: { flex: 1 } }, h('div', { style: { fontSize: 14, fontWeight: 700 } }, label), h('div', { style: { fontSize: 12, color: t.sub, marginTop: 1 } }, status ? 'Uploaded · auto-checks passed' : 'Not provided yet')),
+              status ? this.btn('View', { sm: true, icon: this.icon('eye', { size: 13, color: t.sub }), onClick: () => this.toast('Opening document') }) : this.badge('Missing', 'amber'));
+            const body = h('div', null,
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: 13, marginBottom: 20 } }, this.avatar(ho.initials, ho.color, 48), h('div', null, h('div', { style: { fontSize: 16, fontWeight: 800 } }, ho.name), h('div', { style: { fontSize: 13, color: t.sub, marginTop: 2 } }, ho.place))),
+              h('div', { style: { fontSize: 12, fontWeight: 700, color: t.faint, textTransform: 'uppercase', letterSpacing: '.6px', marginBottom: 12 } }, 'Verification documents'),
+              doc('id', 'Government photo ID', ho.docs.id), doc('pin', 'Proof of address', ho.docs.addr), doc('bank', 'Bank account details', ho.docs.bank), doc('shield', 'Host terms acceptance', ho.docs.terms),
+              h('div', { style: { display: 'flex', gap: 10, marginTop: 6, padding: 14, background: '#FFFBEB', borderRadius: 12 } }, this.icon('alert', { size: 18, color: t.amber }), h('div', { style: { fontSize: 12.5, color: '#92400E', fontWeight: 600, lineHeight: 1.5 } }, 'Identity and address auto-verified. Confirm the bank account holder name matches before approving.')));
+            const footer = h('div', { style: { display: 'flex', gap: 10, width: '100%', justifyContent: 'flex-end' } }, this.btn('Reject', { kind: 'red', onClick: () => this.rejectHost(ho.id, ho.name) }), this.btn('Approve host', { kind: 'green', icon: this.icon('check', { size: 15, color: '#fff', sw: 2.4 }), onClick: () => this.approveHost(ho.id, ho.name) }));
+            return this.shell('drawer', 'Host verification', ho.name, body, footer);
+          }
+          if (m.type === 'booking') {
+            const b = m.data;
+            const tl = (label, time, done, last) => h('div', { key: label, style: { display: 'flex', gap: 13, paddingBottom: last ? 0 : 16 } }, h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center' } }, h('div', { style: { width: 20, height: 20, borderRadius: '50%', background: done ? t.green : '#E5E7EB', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' } }, done ? this.icon('check', { size: 12, color: '#fff', sw: 3 }) : null), last ? null : h('div', { style: { width: 2, flex: 1, background: done ? t.green : '#E5E7EB', marginTop: 2 } })), h('div', null, h('div', { style: { fontSize: 13.5, fontWeight: 700 } }, label), h('div', { style: { fontSize: 12, color: t.sub, marginTop: 1 } }, time)));
+            const body = h('div', null,
+              h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 } }, h('div', null, h('div', { style: { fontSize: 20, fontWeight: 900, letterSpacing: '-.5px' } }, b.ref), h('div', { style: { fontSize: 13, color: t.sub, marginTop: 2 } }, b.space + ' · ' + b.time)), this.badge(b.status, b.kind)),
+              h('div', { style: { display: 'flex', gap: 10, marginBottom: 18 } }, this.field('Driver', b.driver), this.field('Amount', b.amount)),
+              h('div', { style: { fontSize: 12, fontWeight: 700, color: t.faint, textTransform: 'uppercase', letterSpacing: '.6px', marginBottom: 12 } }, 'Status timeline'),
+              h('div', { style: { padding: '4px 0 8px' } }, tl('Confirmed', 'Booked & paid · 09:42', true), tl('Checked in at gate', '10:12 · QR redeemed', b.status === 'Active' || b.status === 'Completed'), tl('Completed', b.status === 'Completed' ? '14:03' : 'In progress', b.status === 'Completed', true)));
+            const footer = h('div', { style: { display: 'flex', gap: 10, width: '100%', justifyContent: 'flex-end' } }, this.btn('Modify times', { onClick: () => { this.closeModal(); this.toast(b.ref + ' updated'); } }), this.btn('Cancel booking', { onClick: () => this.cancelBooking(b.ref) }), this.btn('Force refund', { kind: 'redSolid', icon: this.icon('rotate', { size: 15, color: '#fff' }), onClick: () => this.refundBooking(b.ref) }));
+            return this.shell('drawer', 'Booking ' + b.ref, b.driver, body, footer);
+          }
+          if (m.type === 'promo') {
+            const p = m.data, isNew = !p;
+            const inp = (label, fkey, ph) => h('div', { key: label, style: { marginBottom: 14 } }, h('div', { style: { fontSize: 12, fontWeight: 600, color: t.sub, marginBottom: 6 } }, label), h('input', { value: (this.state.form && this.state.form[fkey]) || '', placeholder: ph, onChange: (e) => this.setForm(fkey, e.target.value), style: { width: '100%', fontSize: 14, fontWeight: 700, color: t.ink, background: '#fff', border: '1px solid ' + t.line, borderRadius: 10, padding: '11px 13px', outline: 'none', fontFamily: t.font, letterSpacing: label === 'Code' ? '.5px' : '0' } }));
+            const seg = (opts, sel) => h('div', { style: { display: 'flex', gap: 8 } }, opts.map(o => h('div', { key: o, style: { flex: 1, textAlign: 'center', padding: '9px 0', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', background: o === sel ? t.ink : '#fff', color: o === sel ? '#fff' : t.sub, border: '1px solid ' + (o === sel ? t.ink : t.line) } }, o)));
+            const body = h('div', null,
+              inp('Code', 'code', 'e.g. AUTUMN15'),
+              h('div', { style: { fontSize: 12, fontWeight: 600, color: t.sub, marginBottom: 6 } }, 'Discount type'), h('div', { style: { marginBottom: 14 } }, seg(['% discount', 'Fixed £'], isNew ? '% discount' : p.type === 'Fixed' ? 'Fixed £' : '% discount')),
+              h('div', { style: { display: 'flex', gap: 10 } }, h('div', { style: { flex: 1 } }, inp('Value', 'value', '15%')), h('div', { style: { flex: 1 } }, inp('Usage limit', 'limit', '500'))),
+              h('div', { style: { display: 'flex', gap: 10 } }, h('div', { style: { flex: 1 } }, inp('Expiry date', 'expiry', '31 Dec 2026')), h('div', { style: { flex: 1 } }, inp('Min booking', 'min', '£0.00'))));
+            const footer = h('div', { style: { display: 'flex', gap: 10 } }, this.btn('Cancel', { onClick: () => this.closeModal() }), this.btn(isNew ? 'Create code' : 'Save changes', { kind: 'primary', onClick: () => this.savePromo(isNew) }));
+            return this.shell('modal', isNew ? 'Create promo code' : 'Edit ' + p.code, isNew ? 'New marketing campaign' : 'Used ' + p.usage, body, footer);
+          }
+          if (m.type === 'review') {
+            const r = m.data;
+            const body = h('div', null,
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 } }, this.avatar(r.initials, r.color, 44), h('div', null, h('div', { style: { fontSize: 15, fontWeight: 800 } }, r.name), h('div', { style: { fontSize: 12.5, color: t.sub, marginTop: 1 } }, r.space))),
+              h('div', { style: { fontSize: 14, color: t.ink, lineHeight: 1.6, padding: 14, background: t.bg, borderRadius: 12, marginBottom: 16 } }, r.text),
+              h('div', { style: { display: 'flex', gap: 10, padding: 14, background: '#FEE2E2', borderRadius: 12 } }, this.icon('alert', { size: 18, color: t.red }), h('div', null, h('div', { style: { fontSize: 13, fontWeight: 800, color: '#991B1B' } }, 'Why it was reported'), h('div', { style: { fontSize: 12.5, color: '#991B1B', marginTop: 3, lineHeight: 1.5 } }, r.reason || 'Flagged by automated content filter'))));
+            const footer = h('div', { style: { display: 'flex', gap: 10 } }, this.btn('Keep review', { onClick: () => { this.closeModal(); this.toast('Review kept'); } }), this.btn('Remove review', { kind: 'redSolid', icon: this.icon('x', { size: 15, color: '#fff', sw: 2.4 }), onClick: () => this.removeReview(r.id) }));
+            return this.shell('modal', 'Investigate report', r.space, body, footer);
+          }
+          if (m.type === 'invite') {
+            const f = this.state.form || {};
+            const inp = (label, fkey, ph) => h('div', { key: label, style: { marginBottom: 14 } }, h('div', { style: { fontSize: 12, fontWeight: 600, color: t.sub, marginBottom: 6 } }, label), h('input', { value: f[fkey] || '', placeholder: ph, onChange: (e) => this.setForm(fkey, e.target.value), style: { width: '100%', fontSize: 14, fontWeight: 700, color: t.ink, background: '#fff', border: '1px solid ' + t.line, borderRadius: 10, padding: '11px 13px', outline: 'none', fontFamily: t.font } }));
+            const roles = ['Super Admin', 'Operations', 'Finance', 'Customer Support', 'Marketing', 'Read-Only Auditor'];
+            const cur = f.irole || 'Operations';
+            const body = h('div', null,
+              inp('Full name', 'iname', 'e.g. K. Asante'),
+              inp('Work email', 'iemail', 'name@parkandrelax.com'),
+              h('div', { style: { fontSize: 12, fontWeight: 600, color: t.sub, margin: '2px 0 8px' } }, 'Assign role'),
+              h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } }, roles.map(r => h('div', { key: r, onClick: () => this.setForm('irole', r), style: { padding: '8px 13px', borderRadius: 100, fontSize: 13, fontWeight: 700, cursor: 'pointer', background: cur === r ? t.ink : '#fff', color: cur === r ? '#fff' : t.sub, border: '1px solid ' + (cur === r ? t.ink : t.line) } }, r))));
+            const footer = h('div', { style: { display: 'flex', gap: 10 } }, this.btn('Cancel', { onClick: () => this.closeModal() }), this.btn('Send invite', { kind: 'primary', icon: this.icon('mail', { size: 15, color: '#fff' }), onClick: () => this.saveInvite() }));
+            return this.shell('modal', 'Invite team member', 'They’ll receive an email to set up access', body, footer);
+          }
+          if (m.type === 'payouts') {
+            const row = (init, name, color, amt) => h('div', { key: name, style: { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid ' + t.line2 } }, this.avatar(init, color), h('div', { style: { flex: 1, fontSize: 14, fontWeight: 700 } }, name), h('b', null, amt));
+            const body = h('div', null,
+              h('div', { style: { textAlign: 'center', padding: '6px 0 18px' } }, h('div', { style: { fontSize: 13, color: t.sub, fontWeight: 600 } }, 'Total batch · 3 hosts'), h('div', { style: { fontSize: 34, fontWeight: 900, letterSpacing: '-1px', marginTop: 4 } }, '£6,372.00')),
+              row('CP', 'CityPark Group', 'linear-gradient(135deg,#0A84FF,#1D4ED8)', '£4,820'), row('JP', 'JetPark Ltd', 'linear-gradient(135deg,#FB923C,#C2410C)', '£312'), row('RW', 'Riverside Wharf', 'linear-gradient(135deg,#34D399,#0F766E)', '£1,240'),
+              h('div', { style: { display: 'flex', gap: 10, marginTop: 16, padding: 14, background: '#EFF6FF', borderRadius: 12 } }, this.icon('bank', { size: 18, color: t.blue }), h('div', { style: { fontSize: 12.5, color: '#1D4ED8', fontWeight: 600, lineHeight: 1.5 } }, 'Payouts settle to host bank accounts within 1–2 business days via Stripe Connect.')));
+            const footer = h('div', { style: { display: 'flex', gap: 10 } }, this.btn('Cancel', { onClick: () => this.closeModal() }), this.btn('Send £6,372.00', { kind: 'primary', icon: this.icon('check', { size: 15, color: '#fff', sw: 2.4 }), onClick: () => { this.closeModal(); this.toast('Payout batch of £6,372 sent'); } }));
+            return this.shell('modal', 'Process payouts', 'Confirm the batch before sending', body, footer);
+          }
+          return null;
+        }
+
+        toastLayer() {
+          if (!this.state.toast) return null;
+          const t = this.t(), h = React.createElement;
+          return h('div', { style: { position: 'fixed', left: '50%', bottom: 28, transform: 'translateX(-50%)', zIndex: 60, display: 'flex', alignItems: 'center', gap: 10, background: t.ink, color: '#fff', padding: '13px 20px', borderRadius: 12, boxShadow: '0 12px 30px rgba(0,0,0,0.35)', fontSize: 13.5, fontWeight: 700, animation: 'apToast .2s ease-out' } },
+            h('div', { style: { width: 22, height: 22, borderRadius: '50%', background: t.green, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' } }, this.icon('check', { size: 13, color: '#fff', sw: 3 })), this.state.toast);
+        }
+
+        content() {
+          const v = this.state.view;
+          if (v === 'users') return this.usersView();
+          if (v === 'hosts') return this.hostsView();
+          if (v === 'listings') return this.listingsView();
+          if (v === 'bookings') return this.bookingsView();
+          if (v === 'payments') return this.paymentsView();
+          if (v === 'promo') return this.promoView();
+          if (v === 'reviews') return this.reviewsView();
+          if (v === 'reports') return this.reportsView();
+          if (v === 'team') return this.teamView();
+          if (v === 'audit') return this.auditView();
+          return this.dashboardView();
+        }
+
+        app() {
+          const t = this.t(), h = React.createElement;
+          const nav = [
+            { g: 'Overview', items: [['dashboard', 'Dashboard', 'grid']] },
+            { g: 'Operations', items: [['users', 'Users', 'users'], ['hosts', 'Hosts', 'building'], ['listings', 'Listings', 'pin'], ['bookings', 'Bookings', 'ticket']] },
+            { g: 'Finance', items: [['payments', 'Payments', 'card'], ['promo', 'Promo codes', 'tag']] },
+            { g: 'Content', items: [['reviews', 'Reviews', 'star']] },
+            { g: 'Insights', items: [['reports', 'Reports', 'chart'], ['audit', 'Audit log', 'shield']] },
+            { g: 'Administration', items: [['team', 'Team & roles', 'key']] },
+          ];
+          const navItem = ([key, label, ic]) => {
+            const active = this.state.view === key;
+            return h('div', { key, onClick: () => this.setState({ view: key }), style: { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 11, cursor: 'pointer', color: active ? '#fff' : '#9FB3C8', background: active ? 'rgba(10,132,255,0.18)' : 'transparent', fontSize: 13.5, fontWeight: active ? 700 : 600, marginBottom: 2, position: 'relative' } },
+              active ? h('div', { style: { position: 'absolute', left: -10, top: '50%', transform: 'translateY(-50%)', width: 4, height: 18, borderRadius: 100, background: t.blue } }) : null,
+              this.icon(ic, { size: 19, color: active ? '#5DAFF6' : '#7E96AE', sw: active ? 2 : 1.7 }), label);
+          };
+
+          return h('div', { style: { display: 'flex', height: '100vh', minHeight: 760, width: '100%', fontFamily: t.font, background: t.bg, color: t.ink, overflow: 'hidden', position: 'relative' } },
+            h('div', { style: { width: 248, flex: '0 0 248px', background: t.navy, padding: '22px 16px', display: 'flex', flexDirection: 'column', overflowY: 'auto' } },
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: 11, padding: '0 8px 22px' } },
+                h('div', { style: { width: 38, height: 38, borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' } }, h('img', { src: 'assets/logo.png', alt: 'P&R', style: { width: 34, height: 34, objectFit: 'contain' } })),
+                h('div', null, h('div', { style: { fontSize: 14.5, fontWeight: 800, color: '#fff', letterSpacing: '-.2px' } }, 'Park & Relax'), h('div', { style: { fontSize: 11, color: '#5DAFF6', fontWeight: 700, letterSpacing: '.5px' } }, 'ADMIN PORTAL'))),
+              h('div', { style: { flex: 1 } }, nav.map(group => h('div', { key: group.g, style: { marginBottom: 16 } },
+                h('div', { style: { fontSize: 10.5, fontWeight: 700, color: '#5A7286', textTransform: 'uppercase', letterSpacing: '.8px', padding: '0 14px 8px' } }, group.g),
+                group.items.map(navItem)))),
+              h('div', { style: { borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 14, display: 'flex', alignItems: 'center', gap: 11 } },
+                this.avatar('SA', 'linear-gradient(135deg,#0A84FF,#1D4ED8)'),
+                h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontSize: 13, fontWeight: 700, color: '#fff' } }, 'S. Admin'), h('div', { style: { fontSize: 11, color: '#7E96AE' } }, 'Super Admin')),
+                h('div', { onClick: () => this.toast('Signed out'), style: { cursor: 'pointer' } }, this.icon('logout', { size: 18, color: '#7E96AE' })))),
+            h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 } },
+              h('div', { style: { height: 64, flex: '0 0 64px', background: '#fff', borderBottom: '1px solid ' + t.line, display: 'flex', alignItems: 'center', gap: 16, padding: '0 28px' } },
+                h('div', { style: { flex: 1, maxWidth: 420 } }, this.searchBox('Search users, bookings, listings…')),
+                h('div', { style: { display: 'flex', alignItems: 'center', gap: 16, marginLeft: 'auto' } },
+                  this.notifBell(),
+                  h('div', { style: { display: 'flex', alignItems: 'center', gap: 9, paddingLeft: 16, borderLeft: '1px solid ' + t.line } }, this.avatar('SA', 'linear-gradient(135deg,#0A84FF,#1D4ED8)'), h('div', null, h('div', { style: { fontSize: 13, fontWeight: 700 } }, 'S. Admin'), h('div', { style: { fontSize: 11, color: t.sub } }, 'admin@parkandrelax.com'))))),
+              h('div', { className: 'ap-scroll', style: { flex: 1, overflowY: 'auto', padding: '28px' } }, this.content())),
+            (this.state.openMenu || this.state.notifOpen) ? h('div', { onClick: () => this.setState({ openMenu: null, notifOpen: false }), style: { position: 'fixed', inset: 0, zIndex: 12 } }) : null,
+            this.modalLayer(),
+            this.toastLayer());
+        }
+
+        renderVals() {
+          return { app: this.app() };
+        }
+      }
+    </script>
+  </body>
+</html>

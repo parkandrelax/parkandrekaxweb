@@ -1,278 +1,834 @@
 import type {
+  AppNotification,
+  AuditEvent,
   Booking,
-  Customer,
-  ParkingLocation,
-  ParkingSpot,
-  Payment,
-  Staff,
+  Capability,
+  HostApplication,
+  Kpi,
+  ListingApplication,
+  Payout,
+  Promo,
+  PublishedListing,
+  ReportedListing,
+  Review,
+  TeamMember,
+  Transaction,
+  User,
+  VerifiedHost,
 } from "@/lib/data/types";
 
 /**
- * Deterministic seed data. Timestamps are anchored to a fixed base date so the
- * dataset is stable across reloads (no Math.random / Date.now here). The mock
- * store clones these arrays at startup, so mutations never touch the seed.
+ * Seed data transcribed from design/reference/admin-portal-dark.dc.html so the
+ * mock renders faithfully to the reference. The mock store clones these at
+ * startup; mutations never touch the seed.
  */
 
-const BASE = Date.parse("2026-07-20T09:00:00.000Z");
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
+const G = {
+  blue: "linear-gradient(135deg,#0A84FF,#1D4ED8)",
+  green: "linear-gradient(135deg,#34D399,#0F766E)",
+  orange: "linear-gradient(135deg,#FB923C,#C2410C)",
+  purple: "linear-gradient(135deg,#A78BFA,#6D28D9)",
+  cyan: "linear-gradient(135deg,#22D3EE,#0E7490)",
+  slate: "linear-gradient(135deg,#94A3B8,#475569)",
+  emerald: "linear-gradient(135deg,#16A34A,#0F766E)",
+} as const;
 
-/** ISO string `days`/`hours` offset from the fixed base. */
-function at(days: number, hours = 0): string {
-  return new Date(BASE + days * DAY + hours * HOUR).toISOString();
-}
-
-// --- Locations -------------------------------------------------------------
-
-export const locations: ParkingLocation[] = [
+export const users: User[] = [
   {
-    id: "loc_1",
-    name: "Downtown Central Garage",
-    address: "120 Market St",
-    city: "San Francisco",
-    status: "open",
-    totalSpots: 240,
-    availableSpots: 58,
-    hourlyRate: { amountMinor: 450, currency: "USD" },
-    createdAt: at(-120),
-    updatedAt: at(-2),
+    id: "u1",
+    initials: "AM",
+    name: "Amara Mensah",
+    email: "amara.mensah@email.com",
+    color: G.blue,
+    roles: ["Driver", "Host"],
+    status: "Active",
+    bookings: 24,
+    spend: "£412",
+    joined: "12 Jan 2025",
+    phone: "+44 7700 900123",
   },
   {
-    id: "loc_2",
-    name: "Airport Long-Stay P3",
-    address: "1 Airport Blvd",
-    city: "San Francisco",
-    status: "open",
-    totalSpots: 800,
-    availableSpots: 213,
-    hourlyRate: { amountMinor: 300, currency: "USD" },
-    createdAt: at(-118),
-    updatedAt: at(-1),
+    id: "u2",
+    initials: "JO",
+    name: "James Okoro",
+    email: "j.okoro@email.com",
+    color: G.green,
+    roles: ["Driver"],
+    status: "Active",
+    bookings: 8,
+    spend: "£144",
+    joined: "03 Mar 2025",
+    phone: "+44 7700 900456",
   },
   {
-    id: "loc_3",
-    name: "Bayview Plaza Lot",
-    address: "88 Evans Ave",
-    city: "San Francisco",
-    status: "maintenance",
-    totalSpots: 90,
-    availableSpots: 0,
-    hourlyRate: { amountMinor: 350, currency: "USD" },
-    createdAt: at(-90),
-    updatedAt: at(-4),
+    id: "u3",
+    initials: "PS",
+    name: "Priya Shah",
+    email: "priya.shah@email.com",
+    color: G.purple,
+    roles: ["Driver"],
+    status: "Suspended",
+    bookings: 2,
+    spend: "£36",
+    joined: "21 Apr 2025",
+    phone: "+44 7700 900789",
   },
   {
-    id: "loc_4",
-    name: "Mission District Structure",
-    address: "2500 Mission St",
-    city: "San Francisco",
-    status: "open",
-    totalSpots: 160,
-    availableSpots: 24,
-    hourlyRate: { amountMinor: 400, currency: "USD" },
-    createdAt: at(-75),
-    updatedAt: at(-3),
+    id: "u4",
+    initials: "DR",
+    name: "Daniel Reed",
+    email: "d.reed@email.com",
+    color: G.orange,
+    roles: ["Host"],
+    status: "Active",
+    bookings: 0,
+    spend: "£0",
+    joined: "09 May 2025",
+    phone: "+44 7700 900012",
   },
   {
-    id: "loc_5",
-    name: "Oakland City Center",
-    address: "1200 Broadway",
-    city: "Oakland",
-    status: "open",
-    totalSpots: 320,
-    availableSpots: 141,
-    hourlyRate: { amountMinor: 375, currency: "USD" },
-    createdAt: at(-60),
-    updatedAt: at(-1),
-  },
-  {
-    id: "loc_6",
-    name: "Berkeley Marina Lot",
-    address: "201 University Ave",
-    city: "Berkeley",
-    status: "closed",
-    totalSpots: 110,
-    availableSpots: 0,
-    hourlyRate: { amountMinor: 300, currency: "USD" },
-    createdAt: at(-45),
-    updatedAt: at(-10),
+    id: "u5",
+    initials: "LN",
+    name: "Lucy Nguyen",
+    email: "lucy.n@email.com",
+    color: G.cyan,
+    roles: ["Driver"],
+    status: "Banned",
+    bookings: 41,
+    spend: "£980",
+    joined: "17 Feb 2024",
+    phone: "+44 7700 900345",
   },
 ];
 
-// --- Spots -----------------------------------------------------------------
-
-const SPOT_TYPES = [
-  "standard",
-  "compact",
-  "accessible",
-  "ev_charging",
-] as const;
-const SPOT_STATUSES = [
-  "available",
-  "occupied",
-  "reserved",
-  "out_of_service",
-] as const;
-
-export const spots: ParkingSpot[] = Array.from({ length: 48 }, (_, i) => {
-  const location = locations[i % locations.length]!;
-  const level = `L${(i % 3) + 1}`;
-  return {
-    id: `spot_${i + 1}`,
-    locationId: location.id,
-    code: `${level}-${String((i % 40) + 1).padStart(3, "0")}`,
-    type: SPOT_TYPES[i % SPOT_TYPES.length]!,
-    status: SPOT_STATUSES[i % SPOT_STATUSES.length]!,
-    level,
-    createdAt: at(-100 + i),
-    updatedAt: at(-1),
-  };
-});
-
-// --- Customers -------------------------------------------------------------
-
-const CUSTOMER_NAMES = [
-  "Ava Thompson",
-  "Liam Nguyen",
-  "Sofia Martinez",
-  "Noah Patel",
-  "Emma Johnson",
-  "Oliver Brown",
-  "Mia Garcia",
-  "Lucas Kim",
-  "Isabella Rossi",
-  "Ethan Walker",
-  "Amara Okafor",
-  "Daniel Cohen",
-  "Priya Sharma",
-  "James Wilson",
+export const hostQueue: HostApplication[] = [
+  {
+    id: "h1",
+    initials: "JP",
+    name: "JetPark Ltd",
+    place: "Hounslow, London · 3 spaces",
+    color: G.orange,
+    docs: { id: true, addr: true, bank: true, terms: false },
+  },
+  {
+    id: "h2",
+    initials: "MA",
+    name: "M. Adeyemi",
+    place: "Richmond, London · 1 driveway",
+    color: G.blue,
+    docs: { id: true, addr: true, bank: false, terms: false },
+  },
 ];
 
-export const customers: Customer[] = CUSTOMER_NAMES.map((name, i) => {
-  const handle = name.toLowerCase().replace(/[^a-z]+/g, ".");
-  return {
-    id: `cus_${i + 1}`,
-    name,
-    email: `${handle}@example.com`,
-    phone: i % 4 === 0 ? null : `+1415555${String(1000 + i).slice(-4)}`,
-    status: i % 7 === 0 ? "suspended" : i % 5 === 0 ? "inactive" : "active",
-    vehicleCount: (i % 3) + 1,
-    createdAt: at(-80 + i * 3),
-    updatedAt: at(-i),
-  };
-});
-
-// --- Bookings --------------------------------------------------------------
-
-const BOOKING_STATUSES = [
-  "confirmed",
-  "active",
-  "completed",
-  "pending",
-  "cancelled",
-] as const;
-
-export const bookings: Booking[] = Array.from({ length: 22 }, (_, i) => {
-  const customer = customers[i % customers.length]!;
-  const location = locations[i % locations.length]!;
-  const spot = spots[i % spots.length]!;
-  const status = BOOKING_STATUSES[i % BOOKING_STATUSES.length]!;
-  const startDay = -10 + i;
-  const durationHrs = (i % 6) + 1;
-  const amountMinor = location.hourlyRate.amountMinor * durationHrs;
-  return {
-    id: `bkg_${i + 1}`,
-    reference: `PR-${String(10000 + i)}`,
-    customerId: customer.id,
-    locationId: location.id,
-    spotId: status === "pending" ? null : spot.id,
-    status,
-    startAt: at(startDay, 8),
-    endAt: at(startDay, 8 + durationHrs),
-    vehiclePlate: `${7 + (i % 3)}ABC${100 + i}`,
-    amount: { amountMinor, currency: "USD" },
-    createdAt: at(startDay - 1),
-    updatedAt: at(startDay),
-  };
-});
-
-// --- Payments --------------------------------------------------------------
-
-const PAYMENT_METHODS = ["card", "wallet", "cash"] as const;
-
-export const payments: Payment[] = bookings
-  .filter((b) => b.status !== "pending" && b.status !== "cancelled")
-  .map((b, i) => {
-    const status = i % 8 === 0 ? "failed" : i % 11 === 0 ? "refunded" : "paid";
-    return {
-      id: `pay_${i + 1}`,
-      bookingId: b.id,
-      customerId: b.customerId,
-      amount: b.amount,
-      status,
-      method: PAYMENT_METHODS[i % PAYMENT_METHODS.length]!,
-      processedAt: status === "paid" ? b.updatedAt : null,
-      createdAt: b.createdAt,
-      updatedAt: b.updatedAt,
-    };
-  });
-
-// --- Staff -----------------------------------------------------------------
-
-export const staff: Staff[] = [
+export const verifiedHosts: VerifiedHost[] = [
   {
-    id: "stf_1",
-    name: "Grace Adekunle",
-    email: "grace.adekunle@parkandrelax.com",
-    role: "super_admin",
-    status: "active",
-    locationIds: [],
-    lastActiveAt: at(0, -1),
-    createdAt: at(-200),
-    updatedAt: at(0),
+    id: "vh1",
+    initials: "CP",
+    name: "CityPark Group",
+    color: G.blue,
+    spaces: 14,
+    earnings: "£4,820",
+    rating: 4.9,
+    status: "Verified",
   },
   {
-    id: "stf_2",
-    name: "Marcus Lee",
-    email: "marcus.lee@parkandrelax.com",
-    role: "manager",
-    status: "active",
-    locationIds: ["loc_1", "loc_4"],
-    lastActiveAt: at(-1),
-    createdAt: at(-150),
-    updatedAt: at(-1),
+    id: "vh2",
+    initials: "RW",
+    name: "Riverside Wharf",
+    color: G.green,
+    spaces: 6,
+    earnings: "£1,240",
+    rating: 4.7,
+    status: "Verified",
   },
   {
-    id: "stf_3",
-    name: "Fatima Zahra",
-    email: "fatima.zahra@parkandrelax.com",
-    role: "operator",
-    status: "active",
-    locationIds: ["loc_2"],
-    lastActiveAt: at(-2),
-    createdAt: at(-120),
-    updatedAt: at(-2),
+    id: "vh3",
+    initials: "SB",
+    name: "S. Bello",
+    color: G.purple,
+    spaces: 2,
+    earnings: "£380",
+    rating: 4.8,
+    status: "Suspended",
+  },
+];
+
+export const listingQueue: ListingApplication[] = [
+  {
+    id: "l1",
+    img: "https://images.unsplash.com/photo-1470224114660-3f6686c562eb?auto=format&fit=crop&w=420&q=70",
+    title: "Camden Lock Bays",
+    host: "JetPark Ltd",
+    price: "4.20",
+    tags: ["Covered", "CCTV", "12 spaces"],
   },
   {
-    id: "stf_4",
-    name: "Tom Becker",
-    email: "tom.becker@parkandrelax.com",
-    role: "support",
-    status: "invited",
-    locationIds: [],
-    lastActiveAt: null,
-    createdAt: at(-5),
-    updatedAt: at(-5),
+    id: "l2",
+    img: "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=420&q=70",
+    title: "Shoreditch Yard",
+    host: "M. Adeyemi",
+    price: "2.80",
+    tags: ["EV", "24/7", "1 space"],
   },
   {
-    id: "stf_5",
-    name: "Nadia Petrova",
-    email: "nadia.petrova@parkandrelax.com",
-    role: "operator",
-    status: "disabled",
-    locationIds: ["loc_5"],
-    lastActiveAt: at(-30),
-    createdAt: at(-90),
-    updatedAt: at(-30),
+    id: "l3",
+    img: "https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?auto=format&fit=crop&w=420&q=70",
+    title: "Waterloo Arches",
+    host: "CityPark Group",
+    price: "5.50",
+    tags: ["Covered", "Valet", "40 spaces"],
   },
+];
+
+export const publishedListings: PublishedListing[] = [
+  {
+    id: "pl1",
+    space: "Heathrow T5 Secure",
+    host: "CityPark Group",
+    price: "£3.50/hr",
+    rating: 4.9,
+    status: "Published",
+  },
+  {
+    id: "pl2",
+    space: "Kew Riverside Lot",
+    host: "Riverside Wharf",
+    price: "£2.20/hr",
+    rating: 4.7,
+    status: "Published",
+  },
+  {
+    id: "pl3",
+    space: "Bath Road Park",
+    host: "CityPark Group",
+    price: "£4.10/hr",
+    rating: 4.8,
+    status: "Published",
+  },
+];
+
+export const reportedListings: ReportedListing[] = [
+  {
+    id: "rl1",
+    space: "Camden Lock Bays",
+    reason: "Listing inaccurate vs photos",
+    reports: 3,
+  },
+  {
+    id: "rl2",
+    space: "Shoreditch Yard",
+    reason: "Pricing dispute",
+    reports: 1,
+  },
+];
+
+export const bookings: Booking[] = [
+  {
+    ref: "PR-4827",
+    initials: "AM",
+    driver: "Amara Mensah",
+    color: null,
+    space: "Heathrow T5",
+    time: "13 May · 10–14",
+    status: "Active",
+    kind: "green",
+    amount: "£11.90",
+  },
+  {
+    ref: "PR-4826",
+    initials: "JO",
+    driver: "James Okoro",
+    color: G.green,
+    space: "Kew Riverside",
+    time: "17 May · 09–18",
+    status: "Confirmed",
+    kind: "blue",
+    amount: "£18.00",
+  },
+  {
+    ref: "PR-4811",
+    initials: "DR",
+    driver: "Daniel Reed",
+    color: G.orange,
+    space: "Camden Lock",
+    time: "11 May · 12–14",
+    status: "Refunded",
+    kind: "red",
+    amount: "−£7.00",
+  },
+  {
+    ref: "PR-4799",
+    initials: "PS",
+    driver: "Priya Shah",
+    color: G.purple,
+    space: "Bath Road Park",
+    time: "05 May · 07–19",
+    status: "Completed",
+    kind: "gray",
+    amount: "£24.60",
+  },
+];
+
+export const transactions: Transaction[] = [
+  {
+    id: "#T-9921",
+    type: "Booking",
+    method: "Visa •••• 4821",
+    status: "Settled",
+    kind: "green",
+    amount: "£11.90",
+  },
+  {
+    id: "#T-9920",
+    type: "Top-up",
+    method: "PayPal",
+    status: "Settled",
+    kind: "green",
+    amount: "£50.00",
+  },
+  {
+    id: "#T-9918",
+    type: "Refund",
+    method: "Visa •••• 7733",
+    status: "Processed",
+    kind: "blue",
+    amount: "−£7.00",
+    negative: true,
+  },
+  {
+    id: "#T-9915",
+    type: "Booking",
+    method: "Mastercard •••• 1180",
+    status: "Failed",
+    kind: "red",
+    amount: "£14.00",
+  },
+];
+
+export const payouts: Payout[] = [
+  {
+    id: "po1",
+    initials: "CP",
+    host: "CityPark Group",
+    color: G.blue,
+    date: "01 Jun",
+    amount: "£4,820",
+  },
+  {
+    id: "po2",
+    initials: "JP",
+    host: "JetPark Ltd",
+    color: G.orange,
+    date: "01 Jun",
+    amount: "£312",
+  },
+  {
+    id: "po3",
+    initials: "RW",
+    host: "Riverside Wharf",
+    color: G.green,
+    date: "01 Jun",
+    amount: "£1,240",
+  },
+];
+
+export const promos: Promo[] = [
+  {
+    code: "SUMMER20",
+    type: "% discount",
+    value: "20%",
+    usage: "412 / 1,000",
+    expires: "30 Jun",
+    active: true,
+  },
+  {
+    code: "FIRST5",
+    type: "Fixed",
+    value: "£5.00",
+    usage: "1,204 / ∞",
+    expires: "No expiry",
+    active: true,
+  },
+  {
+    code: "EVCHARGE",
+    type: "% discount",
+    value: "10%",
+    usage: "88 / 500",
+    expires: "31 Jul",
+    active: true,
+  },
+  {
+    code: "XMAS24",
+    type: "% discount",
+    value: "25%",
+    usage: "980 / 1,000",
+    expires: "02 Jan",
+    active: false,
+  },
+];
+
+export const reviews: Review[] = [
+  {
+    id: "r1",
+    initials: "LN",
+    name: "Lucy Nguyen",
+    space: "on Camden Lock Bays",
+    rating: 1,
+    text: "“Total scam, the gate never opened and nobody answered the phone. Avoid this place at all costs!!!”",
+    flagged: true,
+    color: G.cyan,
+    reason: "Reported by host for false claims · gate logs show entry at 10:12",
+  },
+  {
+    id: "r2",
+    initials: "JO",
+    name: "James Okoro",
+    space: "on Heathrow T5 Secure",
+    rating: 5,
+    text: "“Spotless, secure and the shuttle was right on time. Booking through the app took under a minute.”",
+    flagged: false,
+    color: G.green,
+  },
+  {
+    id: "r3",
+    initials: "AM",
+    name: "Amara Mensah",
+    space: "on Kew Riverside Lot",
+    rating: 4,
+    text: "“Great value so close to the river. Easy gate access with the code — will use again.”",
+    flagged: false,
+    color: G.blue,
+  },
+];
+
+export const team: TeamMember[] = [
+  {
+    id: "a1",
+    initials: "SA",
+    name: "S. Admin",
+    email: "admin@parkandrelax.com",
+    role: "Super Admin",
+    color: G.blue,
+    last: "Active now",
+  },
+  {
+    id: "a2",
+    initials: "RM",
+    name: "R. Mensah",
+    email: "ops@parkandrelax.com",
+    role: "Operations",
+    color: G.green,
+    last: "12m ago",
+  },
+  {
+    id: "a3",
+    initials: "FN",
+    name: "F. Nartey",
+    email: "finance@parkandrelax.com",
+    role: "Finance",
+    color: G.orange,
+    last: "1h ago",
+  },
+  {
+    id: "a4",
+    initials: "OP",
+    name: "O. Park",
+    email: "support@parkandrelax.com",
+    role: "Customer Support",
+    color: G.purple,
+    last: "Yesterday",
+  },
+  {
+    id: "a5",
+    initials: "TK",
+    name: "T. Kwame",
+    email: "marketing@parkandrelax.com",
+    role: "Marketing",
+    color: G.cyan,
+    last: "3 days ago",
+  },
+  {
+    id: "a6",
+    initials: "AD",
+    name: "A. Dube",
+    email: "audit@parkandrelax.com",
+    role: "Read-Only Auditor",
+    color: G.slate,
+    last: "1 week ago",
+  },
+];
+
+/** Permissions matrix — one boolean per role in team-role order. */
+export const capabilities: Capability[] = [
+  {
+    label: "Approve hosts & listings",
+    roles: [true, true, false, false, false, false],
+  },
+  {
+    label: "Manage users (suspend / ban)",
+    roles: [true, true, false, true, false, false],
+  },
+  {
+    label: "Process refunds & payouts",
+    roles: [true, false, true, false, false, false],
+  },
+  {
+    label: "Create & edit promo codes",
+    roles: [true, false, true, false, true, false],
+  },
+  { label: "Moderate reviews", roles: [true, true, false, true, false, false] },
+  {
+    label: "View reports & exports",
+    roles: [true, true, true, true, true, true],
+  },
+  {
+    label: "Manage team & roles",
+    roles: [true, false, false, false, false, false],
+  },
+];
+
+export const notifications: AppNotification[] = [
+  {
+    id: "n1",
+    ic: "building",
+    tint: "#DBEAFE",
+    icColor: "#3B9EFF",
+    title: "New host application",
+    body: "JetPark Ltd submitted verification documents.",
+    time: "2m",
+    unread: true,
+  },
+  {
+    id: "n2",
+    ic: "alert",
+    tint: "#FEE2E2",
+    icColor: "#EF4444",
+    title: "7 failed payments",
+    body: "£142.30 across 7 bookings needs review.",
+    time: "18m",
+    unread: true,
+  },
+  {
+    id: "n3",
+    ic: "star",
+    tint: "#FEE2E2",
+    icColor: "#EF4444",
+    title: "Review reported",
+    body: "A 1★ review on Camden Lock Bays was flagged.",
+    time: "1h",
+    unread: true,
+  },
+  {
+    id: "n4",
+    ic: "pin",
+    tint: "#DBEAFE",
+    icColor: "#0A84FF",
+    title: "Listing awaiting approval",
+    body: "Shoreditch Yard submitted by M. Adeyemi.",
+    time: "3h",
+    unread: false,
+  },
+  {
+    id: "n5",
+    ic: "bank",
+    tint: "#DCFCE7",
+    icColor: "#16A34A",
+    title: "Payout batch ready",
+    body: "£12,480 pending across 3 hosts for 01 Jun.",
+    time: "5h",
+    unread: false,
+  },
+];
+
+export const auditEvents: AuditEvent[] = [
+  {
+    id: "e1",
+    initials: "SA",
+    actor: "S. Admin",
+    action: "approved host",
+    target: "JetPark Ltd",
+    meta: "Today · 14:32 · Operations",
+    badge: { label: "Approval", kind: "green" },
+    color: G.blue,
+  },
+  {
+    id: "e2",
+    initials: "FN",
+    actor: "F. Nartey",
+    action: "processed refund",
+    target: "£7.00 · PR-4811",
+    meta: "Today · 13:10 · Finance",
+    badge: { label: "Refund", kind: "amber" },
+    color: G.emerald,
+  },
+  {
+    id: "e3",
+    initials: "SA",
+    actor: "S. Admin",
+    action: "banned user",
+    target: "Lucy Nguyen",
+    meta: "Today · 11:48 · Operations",
+    badge: { label: "User", kind: "red" },
+    color: G.blue,
+  },
+  {
+    id: "e4",
+    initials: "RM",
+    actor: "R. Mensah",
+    action: "approved listing",
+    target: "Waterloo Arches",
+    meta: "Today · 10:05 · Operations",
+    badge: { label: "Approval", kind: "green" },
+    color: G.green,
+  },
+  {
+    id: "e5",
+    initials: "OP",
+    actor: "O. Park",
+    action: "removed review",
+    target: "on Camden Lock Bays",
+    meta: "Yest · 17:22 · Support",
+    badge: { label: "Content", kind: "purple" },
+    color: G.purple,
+  },
+  {
+    id: "e6",
+    initials: "FN",
+    actor: "F. Nartey",
+    action: "edited promo code",
+    target: "SUMMER20",
+    meta: "Yest · 09:05 · Marketing",
+    badge: { label: "Config", kind: "blue" },
+    color: G.emerald,
+  },
+  {
+    id: "e7",
+    initials: "TK",
+    actor: "T. Kwame",
+    action: "created promo code",
+    target: "EVCHARGE",
+    meta: "Yest · 08:40 · Marketing",
+    badge: { label: "Config", kind: "blue" },
+    color: G.cyan,
+  },
+  {
+    id: "e8",
+    initials: "RM",
+    actor: "R. Mensah",
+    action: "suspended user",
+    target: "Priya Shah",
+    meta: "21 May · 16:18 · Operations",
+    badge: { label: "User", kind: "red" },
+    color: G.green,
+  },
+  {
+    id: "e9",
+    initials: "SA",
+    actor: "S. Admin",
+    action: "changed role",
+    target: "F. Nartey → Finance",
+    meta: "21 May · 09:12 · Super Admin",
+    badge: { label: "Permission", kind: "orange" },
+    color: G.blue,
+  },
+  {
+    id: "e10",
+    initials: "SA",
+    actor: "S. Admin",
+    action: "logged in",
+    target: "from 81.2.x.x",
+    meta: "20 May · 08:30 · Super Admin",
+    badge: { label: "Auth", kind: "gray" },
+    color: G.blue,
+  },
+];
+
+// --- Dashboard & reports ---------------------------------------------------
+
+export const dashboardKpis: Kpi[] = [
+  {
+    label: "Revenue (MTD)",
+    value: "£48,210",
+    delta: "+12.4%",
+    up: true,
+    icon: "pound",
+    tint: "#DCFCE7",
+    iconColor: "green",
+  },
+  {
+    label: "Active bookings",
+    value: "1,284",
+    delta: "+6.1%",
+    up: true,
+    icon: "ticket",
+    tint: "#DBEAFE",
+    iconColor: "blue",
+  },
+  {
+    label: "Active users",
+    value: "8,640",
+    delta: "+9.3%",
+    up: true,
+    icon: "users",
+    tint: "#EDE9FE",
+    iconColor: "purple",
+  },
+  {
+    label: "Active hosts",
+    value: "312",
+    delta: "+4",
+    up: true,
+    icon: "building",
+    tint: "#DBEAFE",
+    iconColor: "blue",
+  },
+];
+
+export const revenueBars: number[] = [
+  42, 55, 48, 68, 60, 75, 70, 82, 78, 90, 85, 96,
+];
+export const monthLabels = [
+  "J",
+  "F",
+  "M",
+  "A",
+  "M",
+  "J",
+  "J",
+  "A",
+  "S",
+  "O",
+  "N",
+  "D",
+];
+
+export const bookingKpis: Kpi[] = [
+  {
+    label: "Confirmed",
+    value: "842",
+    delta: "+18",
+    up: true,
+    icon: "check",
+    tint: "#DBEAFE",
+    iconColor: "blue",
+  },
+  {
+    label: "Active now",
+    value: "184",
+    delta: null,
+    up: true,
+    icon: "car",
+    tint: "#DCFCE7",
+    iconColor: "green",
+  },
+  {
+    label: "Cancelled (30d)",
+    value: "76",
+    delta: "−9",
+    up: true,
+    icon: "x",
+    tint: "#FEE2E2",
+    iconColor: "red",
+  },
+  {
+    label: "Refunded (30d)",
+    value: "£842",
+    delta: "+4%",
+    up: false,
+    icon: "pound",
+    tint: "#FEF3C7",
+    iconColor: "amber",
+  },
+];
+
+export const paymentKpis: Kpi[] = [
+  {
+    label: "Gross volume",
+    value: "£48,210",
+    delta: "+12%",
+    up: true,
+    icon: "pound",
+    tint: "#DCFCE7",
+    iconColor: "green",
+  },
+  {
+    label: "Platform commission",
+    value: "£7,231",
+    delta: "+12%",
+    up: true,
+    icon: "tag",
+    tint: "#DBEAFE",
+    iconColor: "blue",
+  },
+  {
+    label: "Pending payouts",
+    value: "£12,480",
+    delta: null,
+    up: true,
+    icon: "bank",
+    tint: "#FFEDD5",
+    iconColor: "orange",
+  },
+  {
+    label: "Refunds (30d)",
+    value: "£842",
+    delta: "+4%",
+    up: false,
+    icon: "x",
+    tint: "#FEE2E2",
+    iconColor: "red",
+  },
+];
+
+export const reportKpis: Kpi[] = [
+  {
+    label: "Revenue",
+    value: "£48,210",
+    delta: "+12.4%",
+    up: true,
+    icon: "pound",
+    tint: "#DCFCE7",
+    iconColor: "green",
+  },
+  {
+    label: "Bookings",
+    value: "8,210",
+    delta: "+9%",
+    up: true,
+    icon: "ticket",
+    tint: "#DBEAFE",
+    iconColor: "blue",
+  },
+  {
+    label: "Conversion",
+    value: "6.8%",
+    delta: "+0.4%",
+    up: true,
+    icon: "chart",
+    tint: "#EDE9FE",
+    iconColor: "purple",
+  },
+  {
+    label: "Repeat customers",
+    value: "54%",
+    delta: "+3%",
+    up: true,
+    icon: "users",
+    tint: "#FFEDD5",
+    iconColor: "orange",
+  },
+];
+
+export const reportRevenueBars: number[] = [
+  50, 62, 58, 70, 66, 78, 74, 85, 80, 90, 88, 96,
+];
+export const peakHours: number[] = [
+  30, 45, 70, 90, 75, 55, 40, 60, 85, 95, 70, 50,
+];
+export const popularLocations = [
+  { name: "Heathrow T5", pct: 96, value: "£8.2k" },
+  { name: "Gatwick North", pct: 72, value: "£6.1k" },
+  { name: "Kew Riverside", pct: 54, value: "£4.4k" },
+  { name: "Camden Lock", pct: 38, value: "£3.0k" },
+  { name: "Bath Road Park", pct: 22, value: "£1.8k" },
 ];

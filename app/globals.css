@@ -2,22 +2,186 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
- * Design tokens (Phase 1) land here as CSS variables with a :root (light) /
- * .dark split, extracted from the two Park & Relax .dc.html references and
- * mapped into tailwind.config.ts. Until the design is imported we keep only a
- * neutral baseline so the scaffold renders in both themes without inventing
- * brand colors.
- */
+/* ============================================================================
+   Park & Relax — Admin Portal design tokens
+   Extracted from the two design references:
+     design/reference/admin-portal-dark.dc.html   (primary — dark)
+     design/reference/admin-portal-light.dc.html  (light)
+   The portal ships its own palette (Apple-style blue), separate from the
+   marketing UEDS. Values below are the exact `t()` tokens from those files.
+   :root = light (also the token default), .dark = dark overrides.
+   ============================================================================ */
+
 :root {
   color-scheme: light;
+
+  /* Surfaces */
+  --bg: #f4f6f9;
+  --card: #ffffff;
+  --navy: #0a1628; /* sidebar — stays dark in both themes */
+
+  /* Text */
+  --ink: #0a1628;
+  --sub: #6b7280;
+  --faint: #9ca3af;
+
+  /* Lines */
+  --line: #eaedf2;
+  --line2: #f1f3f7;
+
+  /* Accents */
+  --blue: #0a84ff;
+  --green: #16a34a;
+  --orange: #ff5a00;
+  --red: #ef4444;
+  --amber: #f59e0b;
+  --purple: #7c3aed;
+
+  /* Brand gradient (theme-independent) */
+  --grad: linear-gradient(135deg, #0a84ff 0%, #1d4ed8 100%);
+
+  /* Elevation */
+  --shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
+  --shadow-soft: 0 1px 4px rgba(17, 24, 39, 0.05);
+
+  /* Row hover / subtle table header wash */
+  --row-hover: #f8fafc;
+  --thead: #f9fafb;
 }
 
 .dark {
   color-scheme: dark;
+
+  --bg: #0a1628;
+  --card: #16283c;
+  --navy: #0e2233;
+
+  --ink: #edf2f7;
+  --sub: #9aa9b8;
+  --faint: #8494a6;
+
+  --line: rgba(255, 255, 255, 0.09);
+  --line2: rgba(255, 255, 255, 0.06);
+
+  --blue: #3b9eff;
+  --green: #32d74b;
+  --orange: #ff6b1a;
+  --red: #ff6b6b;
+  --amber: #fbbf24;
+  --purple: #a78bfa;
+
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-soft: 0 1px 4px rgba(0, 0, 0, 0.3);
+
+  --row-hover: rgba(255, 255, 255, 0.03);
+  --thead: rgba(255, 255, 255, 0.03);
+}
+
+/* ============================================================================
+   Status badge palette — fixed across themes (from the design's badge() map).
+   Each pair is [foreground, background].
+   ============================================================================ */
+:root {
+  --badge-green-fg: #15803d;
+  --badge-green-bg: #dcfce7;
+  --badge-blue-fg: #1d4ed8;
+  --badge-blue-bg: #dbeafe;
+  --badge-amber-fg: #b45309;
+  --badge-amber-bg: #fef3c7;
+  --badge-red-fg: #b91c1c;
+  --badge-red-bg: #fee2e2;
+  --badge-gray-fg: #6b7280;
+  --badge-gray-bg: #f3f4f6;
+  --badge-purple-fg: #6d28d9;
+  --badge-purple-bg: #ede9fe;
+  --badge-orange-fg: #c2410c;
+  --badge-orange-bg: #ffedd5;
+}
+
+/* ============================================================================
+   Base
+   ============================================================================ */
+* {
+  box-sizing: border-box;
 }
 
 html,
 body {
   height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family:
+    var(--font-inter),
+    -apple-system,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom scrollbar (from the reference `.ap-scroll`) */
+.ap-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.ap-scroll::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 100px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+.dark .ap-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Motion (from the reference @keyframes) */
+@keyframes apFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes apSlide {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@keyframes apPop {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes apToast {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
 }

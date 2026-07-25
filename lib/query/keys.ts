@@ -1,30 +1,59 @@
-import type { DashboardQuery, ID, ListParams } from "@/lib/data/types";
+import type {
+  BookingFilter,
+  ListParams,
+  ReportRange,
+  UserFilter,
+} from "@/lib/data/types";
 
 /**
- * Centralised query keys. Every hook derives its key from here so cache
- * invalidation stays consistent (e.g. invalidate `customers.all` after a
- * mutation to refetch every customer list + detail).
+ * Centralised query keys. Mutations invalidate the relevant `*.all` key to
+ * refetch dependent lists/aggregates.
  */
-function resourceKeys(resource: string) {
-  return {
-    all: [resource] as const,
-    lists: () => [resource, "list"] as const,
-    list: (params?: ListParams) => [resource, "list", params ?? {}] as const,
-    details: () => [resource, "detail"] as const,
-    detail: (id: ID) => [resource, "detail", id] as const,
-  };
-}
-
 export const queryKeys = {
-  customers: resourceKeys("customers"),
-  locations: resourceKeys("locations"),
-  spots: resourceKeys("spots"),
-  bookings: resourceKeys("bookings"),
-  payments: resourceKeys("payments"),
-  staff: resourceKeys("staff"),
-  dashboard: {
-    all: ["dashboard"] as const,
-    metrics: (query?: DashboardQuery) =>
-      ["dashboard", "metrics", query ?? {}] as const,
+  dashboard: { all: ["dashboard"] as const },
+  users: {
+    all: ["users"] as const,
+    list: (params?: ListParams<UserFilter>) =>
+      ["users", "list", params ?? {}] as const,
+  },
+  hosts: {
+    all: ["hosts"] as const,
+    queue: () => ["hosts", "queue"] as const,
+    verified: () => ["hosts", "verified"] as const,
+  },
+  listings: {
+    all: ["listings"] as const,
+    pending: () => ["listings", "pending"] as const,
+    published: () => ["listings", "published"] as const,
+    reported: () => ["listings", "reported"] as const,
+  },
+  bookings: {
+    all: ["bookings"] as const,
+    list: (params?: ListParams<BookingFilter>) =>
+      ["bookings", "list", params ?? {}] as const,
+  },
+  payments: {
+    all: ["payments"] as const,
+    transactions: () => ["payments", "transactions"] as const,
+    payouts: () => ["payments", "payouts"] as const,
+  },
+  promos: {
+    all: ["promos"] as const,
+    list: (params?: ListParams) => ["promos", "list", params ?? {}] as const,
+  },
+  reviews: { all: ["reviews"] as const },
+  team: {
+    all: ["team"] as const,
+    list: (params?: ListParams) => ["team", "list", params ?? {}] as const,
+    capabilities: () => ["team", "capabilities"] as const,
+  },
+  notifications: { all: ["notifications"] as const },
+  audit: {
+    all: ["audit"] as const,
+    list: (params?: ListParams) => ["audit", "list", params ?? {}] as const,
+  },
+  reports: {
+    all: ["reports"] as const,
+    byRange: (range: ReportRange) => ["reports", range] as const,
   },
 } as const;

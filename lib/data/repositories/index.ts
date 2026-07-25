@@ -1,90 +1,121 @@
-import type { CrudRepository } from "@/lib/data/repositories/types";
+/**
+ * Repository interfaces — one per resource surfaced in the design. Methods
+ * mirror the operations the UI actually performs (from the reference's action
+ * handlers), not a forced generic CRUD. Components depend only on these
+ * interfaces via Query hooks; mock and api both implement `DataLayer`, so the
+ * mock->api swap never touches a component.
+ */
 import type {
+  AppNotification,
+  AuditEvent,
   Booking,
   BookingFilter,
-  CreateBookingInput,
-  CreateCustomerInput,
-  CreateLocationInput,
-  CreatePaymentInput,
-  CreateSpotInput,
-  CreateStaffInput,
-  Customer,
-  CustomerFilter,
+  BookingStatus,
+  Capability,
+  CreatePromoInput,
   DashboardMetrics,
-  DashboardQuery,
-  LocationFilter,
-  ParkingLocation,
-  ParkingSpot,
-  Payment,
-  PaymentFilter,
-  Staff,
-  StaffFilter,
-  SpotFilter,
-  UpdateBookingInput,
-  UpdateCustomerInput,
-  UpdateLocationInput,
-  UpdatePaymentInput,
-  UpdateSpotInput,
-  UpdateStaffInput,
+  HostApplication,
+  ID,
+  InviteMemberInput,
+  ListingApplication,
+  ListParams,
+  Paginated,
+  Payout,
+  Promo,
+  PublishedListing,
+  ReportedListing,
+  ReportRange,
+  ReportsData,
+  Review,
+  StaffRole,
+  TeamMember,
+  Transaction,
+  User,
+  UserFilter,
+  UserStatus,
+  VerifiedHost,
 } from "@/lib/data/types";
 
-export type CustomersRepository = CrudRepository<
-  Customer,
-  CreateCustomerInput,
-  UpdateCustomerInput,
-  CustomerFilter
->;
-
-export type LocationsRepository = CrudRepository<
-  ParkingLocation,
-  CreateLocationInput,
-  UpdateLocationInput,
-  LocationFilter
->;
-
-export type SpotsRepository = CrudRepository<
-  ParkingSpot,
-  CreateSpotInput,
-  UpdateSpotInput,
-  SpotFilter
->;
-
-export type BookingsRepository = CrudRepository<
-  Booking,
-  CreateBookingInput,
-  UpdateBookingInput,
-  BookingFilter
->;
-
-export type PaymentsRepository = CrudRepository<
-  Payment,
-  CreatePaymentInput,
-  UpdatePaymentInput,
-  PaymentFilter
->;
-
-export type StaffRepository = CrudRepository<
-  Staff,
-  CreateStaffInput,
-  UpdateStaffInput,
-  StaffFilter
->;
-
-/** Read-only aggregate; not CRUD. */
 export interface DashboardRepository {
-  getMetrics(query?: DashboardQuery): Promise<DashboardMetrics>;
+  getMetrics(): Promise<DashboardMetrics>;
 }
 
-/**
- * The full data layer surfaced to the app. `lib/data/index.ts` returns one of
- * these — a mock bundle or an api bundle — selected by env flag.
- */
+export interface UsersRepository {
+  list(params?: ListParams<UserFilter>): Promise<Paginated<User>>;
+  setStatus(id: ID, status: UserStatus): Promise<User>;
+}
+
+export interface HostsRepository {
+  listQueue(): Promise<HostApplication[]>;
+  listVerified(): Promise<VerifiedHost[]>;
+  approve(id: ID): Promise<void>;
+  reject(id: ID): Promise<void>;
+}
+
+export interface ListingsRepository {
+  listPending(): Promise<ListingApplication[]>;
+  listPublished(): Promise<PublishedListing[]>;
+  listReported(): Promise<ReportedListing[]>;
+  approve(id: ID): Promise<void>;
+  hide(id: ID): Promise<void>;
+  remove(id: ID): Promise<void>;
+}
+
+export interface BookingsRepository {
+  list(params?: ListParams<BookingFilter>): Promise<Paginated<Booking>>;
+  refund(ref: string): Promise<Booking>;
+  cancel(ref: string): Promise<Booking>;
+  setStatus(ref: string, status: BookingStatus): Promise<Booking>;
+}
+
+export interface PaymentsRepository {
+  listTransactions(): Promise<Transaction[]>;
+  listPayouts(): Promise<Payout[]>;
+}
+
+export interface PromosRepository {
+  list(params?: ListParams): Promise<Paginated<Promo>>;
+  toggle(code: string): Promise<Promo>;
+  create(input: CreatePromoInput): Promise<Promo>;
+  update(originalCode: string, input: CreatePromoInput): Promise<Promo>;
+}
+
+export interface ReviewsRepository {
+  list(): Promise<Review[]>;
+  remove(id: ID): Promise<void>;
+}
+
+export interface TeamRepository {
+  list(params?: ListParams): Promise<Paginated<TeamMember>>;
+  invite(input: InviteMemberInput): Promise<TeamMember>;
+  setRole(id: ID, role: StaffRole): Promise<TeamMember>;
+  remove(id: ID): Promise<void>;
+  capabilities(): Promise<Capability[]>;
+}
+
+export interface NotificationsRepository {
+  list(): Promise<AppNotification[]>;
+}
+
+export interface AuditRepository {
+  list(params?: ListParams): Promise<Paginated<AuditEvent>>;
+}
+
+export interface ReportsRepository {
+  get(range: ReportRange): Promise<ReportsData>;
+}
+
 export interface DataLayer {
-  customers: CustomersRepository;
-  locations: LocationsRepository;
-  spots: SpotsRepository;
+  dashboard: DashboardRepository;
+  users: UsersRepository;
+  hosts: HostsRepository;
+  listings: ListingsRepository;
   bookings: BookingsRepository;
   payments: PaymentsRepository;
-  staff: StaffRepository;
-  dashboard: DashboardRepository;
+  promos: PromosRepository;
+  reviews: ReviewsRepository;
+  team: TeamRepository;
+  notifications: NotificationsRepository;
+  audit: AuditRepository;
+  reports: ReportsRepository;
 }

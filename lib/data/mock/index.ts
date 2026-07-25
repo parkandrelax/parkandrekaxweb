@@ -1,279 +1,313 @@
-import type { DataLayer, DashboardRepository } from "@/lib/data/repositories";
+import { NotFoundError } from "@/lib/data/errors";
+import type { DataLayer } from "@/lib/data/repositories";
 import type {
   Booking,
-  Customer,
-  DashboardMetrics,
-  DashboardQuery,
-  ParkingLocation,
-  ParkingSpot,
-  Payment,
-  Staff,
+  BookingStatus,
+  CreatePromoInput,
+  ID,
+  InviteMemberInput,
+  Promo,
+  StaffRole,
+  TeamMember,
+  User,
+  UserStatus,
 } from "@/lib/data/types";
-import { MockCollection } from "./collection";
 import * as seed from "./seed";
-import { byDate, byNumber, byString, delay } from "./utils";
+import { byString, delay, nextId, runQuery } from "./utils";
 
-// --- Customers -------------------------------------------------------------
+/** Mutable in-memory clones so mutations never touch the seed module. */
+const db = {
+  users: seed.users.map((u) => ({ ...u })),
+  hostQueue: seed.hostQueue.map((h) => ({ ...h })),
+  verifiedHosts: seed.verifiedHosts.map((h) => ({ ...h })),
+  listingQueue: seed.listingQueue.map((l) => ({ ...l })),
+  publishedListings: seed.publishedListings.map((l) => ({ ...l })),
+  reportedListings: seed.reportedListings.map((l) => ({ ...l })),
+  bookings: seed.bookings.map((b) => ({ ...b })),
+  promos: seed.promos.map((p) => ({ ...p })),
+  reviews: seed.reviews.map((r) => ({ ...r })),
+  team: seed.team.map((m) => ({ ...m })),
+};
 
-const customers = new MockCollection<
-  Customer,
-  Parameters<DataLayer["customers"]["create"]>[0],
-  Parameters<DataLayer["customers"]["update"]>[1],
-  NonNullable<Parameters<DataLayer["customers"]["list"]>[0]>["filter"]
->(
-  seed.customers,
-  "Customer",
-  "cus",
-  {
-    search: (c, t) =>
-      c.name.toLowerCase().includes(t) || c.email.toLowerCase().includes(t),
-    filter: (c, f) => (f?.status ? c.status === f.status : true),
-    sort: {
-      name: byString((c) => c.name),
-      createdAt: byDate((c) => c.createdAt),
-      vehicleCount: byNumber((c) => c.vehicleCount),
-    },
-    defaultSort: byDate((c) => c.createdAt),
-  },
-  (input, id, now) => ({
-    id,
-    ...input,
-    vehicleCount: 0,
-    createdAt: now,
-    updatedAt: now,
-  }),
-  (existing, input, now) => ({ ...existing, ...input, updatedAt: now }),
-);
-
-// --- Locations -------------------------------------------------------------
-
-const locations = new MockCollection<
-  ParkingLocation,
-  Parameters<DataLayer["locations"]["create"]>[0],
-  Parameters<DataLayer["locations"]["update"]>[1],
-  NonNullable<Parameters<DataLayer["locations"]["list"]>[0]>["filter"]
->(
-  seed.locations,
-  "Location",
-  "loc",
-  {
-    search: (l, t) =>
-      l.name.toLowerCase().includes(t) ||
-      l.address.toLowerCase().includes(t) ||
-      l.city.toLowerCase().includes(t),
-    filter: (l, f) =>
-      (f?.status ? l.status === f.status : true) &&
-      (f?.city ? l.city === f.city : true),
-    sort: {
-      name: byString((l) => l.name),
-      city: byString((l) => l.city),
-      totalSpots: byNumber((l) => l.totalSpots),
-      availableSpots: byNumber((l) => l.availableSpots),
-    },
-    defaultSort: byString((l) => l.name),
-  },
-  (input, id, now) => ({
-    id,
-    ...input,
-    availableSpots: input.totalSpots,
-    createdAt: now,
-    updatedAt: now,
-  }),
-  (existing, input, now) => ({ ...existing, ...input, updatedAt: now }),
-);
-
-// --- Spots -----------------------------------------------------------------
-
-const spots = new MockCollection<
-  ParkingSpot,
-  Parameters<DataLayer["spots"]["create"]>[0],
-  Parameters<DataLayer["spots"]["update"]>[1],
-  NonNullable<Parameters<DataLayer["spots"]["list"]>[0]>["filter"]
->(
-  seed.spots,
-  "Spot",
-  "spot",
-  {
-    search: (s, t) =>
-      s.code.toLowerCase().includes(t) || s.level.toLowerCase().includes(t),
-    filter: (s, f) =>
-      (f?.locationId ? s.locationId === f.locationId : true) &&
-      (f?.status ? s.status === f.status : true) &&
-      (f?.type ? s.type === f.type : true),
-    sort: {
-      code: byString((s) => s.code),
-      level: byString((s) => s.level),
-    },
-    defaultSort: byString((s) => s.code),
-  },
-  (input, id, now) => ({ id, ...input, createdAt: now, updatedAt: now }),
-  (existing, input, now) => ({ ...existing, ...input, updatedAt: now }),
-);
-
-// --- Bookings --------------------------------------------------------------
-
-const bookings = new MockCollection<
-  Booking,
-  Parameters<DataLayer["bookings"]["create"]>[0],
-  Parameters<DataLayer["bookings"]["update"]>[1],
-  NonNullable<Parameters<DataLayer["bookings"]["list"]>[0]>["filter"]
->(
-  seed.bookings,
-  "Booking",
-  "bkg",
-  {
-    search: (b, t) =>
-      b.reference.toLowerCase().includes(t) ||
-      b.vehiclePlate.toLowerCase().includes(t),
-    filter: (b, f) =>
-      (f?.status ? b.status === f.status : true) &&
-      (f?.customerId ? b.customerId === f.customerId : true) &&
-      (f?.locationId ? b.locationId === f.locationId : true) &&
-      (f?.from ? Date.parse(b.startAt) >= Date.parse(f.from) : true) &&
-      (f?.to ? Date.parse(b.startAt) <= Date.parse(f.to) : true),
-    sort: {
-      reference: byString((b) => b.reference),
-      startAt: byDate((b) => b.startAt),
-      amount: byNumber((b) => b.amount.amountMinor),
-    },
-    defaultSort: byDate((b) => b.startAt),
-  },
-  (input, id, now) => ({
-    id,
-    reference: `PR-${id.slice(-5).toUpperCase()}`,
-    ...input,
-    createdAt: now,
-    updatedAt: now,
-  }),
-  (existing, input, now) => ({ ...existing, ...input, updatedAt: now }),
-);
-
-// --- Payments --------------------------------------------------------------
-
-const payments = new MockCollection<
-  Payment,
-  Parameters<DataLayer["payments"]["create"]>[0],
-  Parameters<DataLayer["payments"]["update"]>[1],
-  NonNullable<Parameters<DataLayer["payments"]["list"]>[0]>["filter"]
->(
-  seed.payments,
-  "Payment",
-  "pay",
-  {
-    search: (p, t) =>
-      p.id.toLowerCase().includes(t) || p.bookingId.toLowerCase().includes(t),
-    filter: (p, f) =>
-      (f?.status ? p.status === f.status : true) &&
-      (f?.method ? p.method === f.method : true) &&
-      (f?.customerId ? p.customerId === f.customerId : true) &&
-      (f?.bookingId ? p.bookingId === f.bookingId : true),
-    sort: {
-      amount: byNumber((p) => p.amount.amountMinor),
-      createdAt: byDate((p) => p.createdAt),
-    },
-    defaultSort: byDate((p) => p.createdAt),
-  },
-  (input, id, now) => ({
-    id,
-    ...input,
-    processedAt: input.status === "paid" ? now : null,
-    createdAt: now,
-    updatedAt: now,
-  }),
-  (existing, input, now) => ({ ...existing, ...input, updatedAt: now }),
-);
-
-// --- Staff -----------------------------------------------------------------
-
-const staff = new MockCollection<
-  Staff,
-  Parameters<DataLayer["staff"]["create"]>[0],
-  Parameters<DataLayer["staff"]["update"]>[1],
-  NonNullable<Parameters<DataLayer["staff"]["list"]>[0]>["filter"]
->(
-  seed.staff,
-  "Staff",
-  "stf",
-  {
-    search: (s, t) =>
-      s.name.toLowerCase().includes(t) || s.email.toLowerCase().includes(t),
-    filter: (s, f) =>
-      (f?.role ? s.role === f.role : true) &&
-      (f?.status ? s.status === f.status : true),
-    sort: {
-      name: byString((s) => s.name),
-      role: byString((s) => s.role),
-    },
-    defaultSort: byString((s) => s.name),
-  },
-  (input, id, now) => ({
-    id,
-    ...input,
-    lastActiveAt: null,
-    createdAt: now,
-    updatedAt: now,
-  }),
-  (existing, input, now) => ({ ...existing, ...input, updatedAt: now }),
-);
-
-// --- Dashboard (read-only aggregate) --------------------------------------
-
-const dashboard: DashboardRepository = {
-  async getMetrics(query?: DashboardQuery): Promise<DashboardMetrics> {
-    await delay();
-    const rangeDays =
-      query?.range === "90d" ? 90 : query?.range === "7d" ? 7 : 30;
-
-    const paid = seed.payments.filter((p) => p.status === "paid");
-    const revenueMinor = paid.reduce((sum, p) => sum + p.amount.amountMinor, 0);
-    const activeCustomers = seed.customers.filter(
-      (c) => c.status === "active",
-    ).length;
-    const totalSpots = seed.locations.reduce((s, l) => s + l.totalSpots, 0);
-    const available = seed.locations.reduce((s, l) => s + l.availableSpots, 0);
-    const occupancyRate =
-      totalSpots > 0 ? (totalSpots - available) / totalSpots : 0;
-
-    const buckets = Math.min(rangeDays, 12);
-    const revenueSeries = Array.from({ length: buckets }, (_, i) => ({
-      label: `D${i + 1}`,
-      value: Math.round((revenueMinor / buckets) * (0.6 + (i % 5) * 0.16)),
-    }));
-    const bookingsSeries = Array.from({ length: buckets }, (_, i) => ({
-      label: `D${i + 1}`,
-      value: 8 + ((i * 3) % 14),
-    }));
-
-    const recentBookings = [...seed.bookings]
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-      .slice(0, 6);
-
-    return {
-      totals: {
-        revenue: { amountMinor: revenueMinor, currency: "USD" },
-        bookings: seed.bookings.length,
-        activeCustomers,
-        occupancyRate,
-      },
-      deltas: {
-        revenue: 0.124,
-        bookings: 0.083,
-        activeCustomers: -0.021,
-        occupancyRate: 0.045,
-      },
-      revenueSeries,
-      bookingsSeries,
-      recentBookings,
-    };
-  },
+const KIND_FOR_STATUS: Record<BookingStatus, Booking["kind"]> = {
+  Active: "green",
+  Confirmed: "blue",
+  Completed: "gray",
+  Refunded: "red",
+  Cancelled: "gray",
 };
 
 export const mockDataLayer: DataLayer = {
-  customers,
-  locations,
-  spots,
-  bookings,
-  payments,
-  staff,
-  dashboard,
+  dashboard: {
+    async getMetrics() {
+      await delay();
+      return {
+        kpis: seed.dashboardKpis,
+        revenueSeries: seed.revenueBars.map((value, i) => ({
+          label: seed.monthLabels[i] ?? "",
+          value,
+        })),
+        occupancyRate: 0.78,
+        recentBookings: db.bookings,
+      };
+    },
+  },
+
+  users: {
+    async list(params) {
+      await delay();
+      return runQuery(db.users, params, {
+        search: (u, t) =>
+          u.name.toLowerCase().includes(t) || u.email.toLowerCase().includes(t),
+        filter: (u, f) =>
+          (!f?.role || f.role === "All roles" || u.roles.includes(f.role)) &&
+          (!f?.status || f.status === "All status" || u.status === f.status),
+        defaultSort: byString((u) => u.name),
+      });
+    },
+    async setStatus(id: ID, status: UserStatus): Promise<User> {
+      await delay();
+      const idx = db.users.findIndex((u) => u.id === id);
+      if (idx < 0) throw new NotFoundError("User", id);
+      db.users[idx] = { ...db.users[idx]!, status };
+      return db.users[idx]!;
+    },
+  },
+
+  hosts: {
+    async listQueue() {
+      await delay();
+      return db.hostQueue;
+    },
+    async listVerified() {
+      await delay();
+      return db.verifiedHosts;
+    },
+    async approve(id) {
+      await delay();
+      db.hostQueue = db.hostQueue.filter((h) => h.id !== id);
+    },
+    async reject(id) {
+      await delay();
+      db.hostQueue = db.hostQueue.filter((h) => h.id !== id);
+    },
+  },
+
+  listings: {
+    async listPending() {
+      await delay();
+      return db.listingQueue;
+    },
+    async listPublished() {
+      await delay();
+      return db.publishedListings;
+    },
+    async listReported() {
+      await delay();
+      return db.reportedListings;
+    },
+    async approve(id) {
+      await delay();
+      db.listingQueue = db.listingQueue.filter((l) => l.id !== id);
+    },
+    async hide(id) {
+      await delay();
+      db.listingQueue = db.listingQueue.filter((l) => l.id !== id);
+    },
+    async remove(id) {
+      await delay();
+      db.listingQueue = db.listingQueue.filter((l) => l.id !== id);
+    },
+  },
+
+  bookings: {
+    async list(params) {
+      await delay();
+      return runQuery(db.bookings, params, {
+        search: (b, t) =>
+          b.ref.toLowerCase().includes(t) ||
+          b.driver.toLowerCase().includes(t) ||
+          b.space.toLowerCase().includes(t),
+        filter: (b, f) =>
+          !f?.status || f.status === "All statuses" || b.status === f.status,
+      });
+    },
+    async refund(ref) {
+      return updateBooking(ref, (b) => ({
+        ...b,
+        status: "Refunded",
+        kind: "red",
+        amount: "−" + b.amount.replace("−", ""),
+      }));
+    },
+    async cancel(ref) {
+      return updateBooking(ref, (b) => ({
+        ...b,
+        status: "Cancelled",
+        kind: "gray",
+      }));
+    },
+    async setStatus(ref, status: BookingStatus) {
+      return updateBooking(ref, (b) => ({
+        ...b,
+        status,
+        kind: KIND_FOR_STATUS[status],
+      }));
+    },
+  },
+
+  payments: {
+    async listTransactions() {
+      await delay();
+      return seed.transactions;
+    },
+    async listPayouts() {
+      await delay();
+      return seed.payouts;
+    },
+  },
+
+  promos: {
+    async list(params) {
+      await delay();
+      return runQuery(db.promos, params, {
+        search: (p, t) => p.code.toLowerCase().includes(t),
+        defaultSort: byString((p) => p.code),
+      });
+    },
+    async toggle(code) {
+      await delay();
+      const idx = db.promos.findIndex((p) => p.code === code);
+      if (idx < 0) throw new NotFoundError("Promo", code);
+      db.promos[idx] = { ...db.promos[idx]!, active: !db.promos[idx]!.active };
+      return db.promos[idx]!;
+    },
+    async create(input: CreatePromoInput): Promise<Promo> {
+      await delay();
+      const promo: Promo = {
+        code: (input.code || "NEWCODE").toUpperCase(),
+        type: "% discount",
+        value: input.value || "15%",
+        usage: "0 / " + (input.limit || "500"),
+        expires: input.expiry || "31 Dec",
+        active: true,
+      };
+      db.promos = [...db.promos, promo];
+      return promo;
+    },
+    async update(originalCode, input) {
+      await delay();
+      const idx = db.promos.findIndex((p) => p.code === originalCode);
+      if (idx < 0) throw new NotFoundError("Promo", originalCode);
+      const prev = db.promos[idx]!;
+      db.promos[idx] = {
+        ...prev,
+        code: (input.code || prev.code).toUpperCase(),
+        value: input.value || prev.value,
+        expires: input.expiry || prev.expires,
+      };
+      return db.promos[idx]!;
+    },
+  },
+
+  reviews: {
+    async list() {
+      await delay();
+      return db.reviews;
+    },
+    async remove(id) {
+      await delay();
+      db.reviews = db.reviews.filter((r) => r.id !== id);
+    },
+  },
+
+  team: {
+    async list(params) {
+      await delay();
+      return runQuery(db.team, params, {
+        search: (m, t) =>
+          m.name.toLowerCase().includes(t) || m.email.toLowerCase().includes(t),
+        defaultSort: byString((m) => m.name),
+      });
+    },
+    async invite(input: InviteMemberInput): Promise<TeamMember> {
+      await delay();
+      const initials =
+        input.name
+          .split(" ")
+          .map((w) => w[0])
+          .join("")
+          .slice(0, 2)
+          .toUpperCase() || "NA";
+      const member: TeamMember = {
+        id: nextId("a"),
+        initials,
+        name: input.name || "New Admin",
+        email: input.email || "new@parkandrelax.com",
+        role: input.role,
+        color: "linear-gradient(135deg,#0A84FF,#1D4ED8)",
+        last: "Invited",
+      };
+      db.team = [...db.team, member];
+      return member;
+    },
+    async setRole(id: ID, role: StaffRole): Promise<TeamMember> {
+      await delay();
+      const idx = db.team.findIndex((m) => m.id === id);
+      if (idx < 0) throw new NotFoundError("TeamMember", id);
+      db.team[idx] = { ...db.team[idx]!, role };
+      return db.team[idx]!;
+    },
+    async remove(id) {
+      await delay();
+      db.team = db.team.filter((m) => m.id !== id);
+    },
+    async capabilities() {
+      await delay();
+      return seed.capabilities;
+    },
+  },
+
+  notifications: {
+    async list() {
+      await delay();
+      return seed.notifications;
+    },
+  },
+
+  audit: {
+    async list(params) {
+      await delay();
+      return runQuery(seed.auditEvents, params, {
+        search: (e, t) =>
+          e.actor.toLowerCase().includes(t) ||
+          e.action.toLowerCase().includes(t) ||
+          e.target.toLowerCase().includes(t),
+      });
+    },
+  },
+
+  reports: {
+    async get(range) {
+      await delay();
+      return {
+        range,
+        kpis: seed.reportKpis,
+        revenueSeries: seed.reportRevenueBars,
+        peakHours: seed.peakHours,
+        popularLocations: seed.popularLocations,
+      };
+    },
+  },
 };
+
+async function updateBooking(
+  ref: string,
+  fn: (b: Booking) => Booking,
+): Promise<Booking> {
+  await delay();
+  const idx = db.bookings.findIndex((b) => b.ref === ref);
+  if (idx < 0) throw new NotFoundError("Booking", ref);
+  db.bookings[idx] = fn(db.bookings[idx]!);
+  return db.bookings[idx]!;
+}

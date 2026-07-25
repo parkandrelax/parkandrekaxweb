@@ -1,295 +1,289 @@
 /**
  * Domain types — the single source of truth for every DTO the UI consumes.
  *
- * NOTE: The concrete resource list below is *provisional*, inferred from the
- * Park & Relax problem domain (a parking admin portal). Once the design is
- * imported, this file is reconciled against the actual screens — fields are
- * added/renamed here and the change flows out through the repositories and
- * mocks without any component touching a raw shape.
+ * Fields mirror the design references exactly so the mock renders pixel-faithful
+ * to `design/reference/admin-portal-*.dc.html`. Currency is kept as the design's
+ * pre-formatted display string (e.g. "£412", "−£7.00"); when the real API is
+ * wired it may return structured money and map to these strings in `lib/data/api`.
  */
 
-// ---------------------------------------------------------------------------
-// Shared primitives
-// ---------------------------------------------------------------------------
-
-/** ISO-8601 timestamp string, e.g. "2026-07-25T13:26:00.000Z". */
+export type ID = string;
 export type ISODateString = string;
 
-/** Opaque identifier. Kept as a string so mock ids and real ids interchange. */
-export type ID = string;
+/** Presentational avatar gradient (CSS) carried on people-shaped DTOs. */
+export type Gradient = string;
 
-export interface Money {
-  /** Minor units (cents) to avoid floating-point drift. */
-  amountMinor: number;
-  currency: "USD" | "EUR" | "GBP";
-}
+export type BadgeKind =
+  "green" | "blue" | "amber" | "red" | "gray" | "purple" | "orange";
 
-// ---------------------------------------------------------------------------
-// List / query envelope (shared by every list-capable repository)
-// ---------------------------------------------------------------------------
+// --- List envelope ---------------------------------------------------------
 
 export type SortDirection = "asc" | "desc";
-
-export interface SortSpec<TField extends string = string> {
-  field: TField;
+export interface SortSpec<T extends string = string> {
+  field: T;
   direction: SortDirection;
 }
-
 export interface ListParams<TFilter = Record<string, unknown>> {
-  /** 1-based page number. */
   page?: number;
-  /** Page size. */
   pageSize?: number;
-  /** Free-text search across the resource's searchable fields. */
   search?: string;
-  /** Sorting directive. */
   sort?: SortSpec;
-  /** Resource-specific structured filters. */
   filter?: TFilter;
 }
-
 export interface Paginated<T> {
   items: T[];
   page: number;
   pageSize: number;
-  /** Total matching rows across all pages (for pagination UI). */
   total: number;
   totalPages: number;
 }
 
-// ---------------------------------------------------------------------------
-// Customers — the drivers who book parking
-// ---------------------------------------------------------------------------
+// --- Users -----------------------------------------------------------------
 
-export type CustomerStatus = "active" | "inactive" | "suspended";
+export type UserRole = "Driver" | "Host";
+export type UserStatus = "Active" | "Suspended" | "Banned";
 
-export interface Customer {
+export interface User {
   id: ID;
+  initials: string;
   name: string;
   email: string;
-  phone: string | null;
-  status: CustomerStatus;
-  /** Number of vehicles/plates on file. */
-  vehicleCount: number;
-  createdAt: ISODateString;
-  updatedAt: ISODateString;
+  color: Gradient;
+  roles: UserRole[];
+  status: UserStatus;
+  bookings: number;
+  spend: string;
+  joined: string;
+  phone: string;
 }
-
-export interface CustomerFilter {
-  status?: CustomerStatus;
+export interface UserFilter {
+  role?: UserRole | "All roles";
+  status?: UserStatus | "All status";
 }
+export type CreateUserInput = Omit<User, "id" | "initials">;
+export type UpdateUserInput = Partial<Pick<User, "status" | "roles" | "phone">>;
 
-export type CreateCustomerInput = Pick<
-  Customer,
-  "name" | "email" | "phone" | "status"
->;
-export type UpdateCustomerInput = Partial<CreateCustomerInput>;
+// --- Hosts -----------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// Locations — physical parking facilities
-// ---------------------------------------------------------------------------
-
-export type LocationStatus = "open" | "closed" | "maintenance";
-
-export interface ParkingLocation {
+export interface HostDocs {
+  id: boolean;
+  addr: boolean;
+  bank: boolean;
+  terms: boolean;
+}
+export interface HostApplication {
   id: ID;
+  initials: string;
   name: string;
-  address: string;
-  city: string;
-  status: LocationStatus;
-  totalSpots: number;
-  availableSpots: number;
-  /** Standard hourly rate for this facility. */
-  hourlyRate: Money;
-  createdAt: ISODateString;
-  updatedAt: ISODateString;
+  place: string;
+  color: Gradient;
+  docs: HostDocs;
 }
-
-export interface LocationFilter {
-  status?: LocationStatus;
-  city?: string;
-}
-
-export type CreateLocationInput = Pick<
-  ParkingLocation,
-  "name" | "address" | "city" | "status" | "totalSpots" | "hourlyRate"
->;
-export type UpdateLocationInput = Partial<CreateLocationInput>;
-
-// ---------------------------------------------------------------------------
-// Spots — individual bays within a location
-// ---------------------------------------------------------------------------
-
-export type SpotStatus =
-  "available" | "occupied" | "reserved" | "out_of_service";
-export type SpotType = "standard" | "compact" | "accessible" | "ev_charging";
-
-export interface ParkingSpot {
+export interface VerifiedHost {
   id: ID;
-  locationId: ID;
-  code: string;
-  type: SpotType;
-  status: SpotStatus;
-  /** Floor / level label, e.g. "L2". */
-  level: string;
-  createdAt: ISODateString;
-  updatedAt: ISODateString;
+  initials: string;
+  name: string;
+  color: Gradient;
+  spaces: number;
+  earnings: string;
+  rating: number;
+  status: "Verified" | "Suspended";
 }
 
-export interface SpotFilter {
-  locationId?: ID;
-  status?: SpotStatus;
-  type?: SpotType;
+// --- Listings --------------------------------------------------------------
+
+export interface ListingApplication {
+  id: ID;
+  img: string;
+  title: string;
+  host: string;
+  price: string;
+  tags: string[];
+}
+export interface PublishedListing {
+  id: ID;
+  space: string;
+  host: string;
+  price: string;
+  rating: number;
+  status: "Published" | "Suspended";
+}
+export interface ReportedListing {
+  id: ID;
+  space: string;
+  reason: string;
+  reports: number;
 }
 
-export type CreateSpotInput = Pick<
-  ParkingSpot,
-  "locationId" | "code" | "type" | "status" | "level"
->;
-export type UpdateSpotInput = Partial<Omit<CreateSpotInput, "locationId">>;
-
-// ---------------------------------------------------------------------------
-// Bookings — reservations
-// ---------------------------------------------------------------------------
+// --- Bookings --------------------------------------------------------------
 
 export type BookingStatus =
-  "pending" | "confirmed" | "active" | "completed" | "cancelled";
+  "Active" | "Confirmed" | "Completed" | "Refunded" | "Cancelled";
 
 export interface Booking {
-  id: ID;
-  reference: string;
-  customerId: ID;
-  locationId: ID;
-  spotId: ID | null;
+  ref: string;
+  initials: string;
+  driver: string;
+  color: Gradient | null;
+  space: string;
+  time: string;
   status: BookingStatus;
-  startAt: ISODateString;
-  endAt: ISODateString;
-  vehiclePlate: string;
-  amount: Money;
-  createdAt: ISODateString;
-  updatedAt: ISODateString;
+  /** Badge color kind for the status. */
+  kind: BadgeKind;
+  amount: string;
 }
-
 export interface BookingFilter {
-  status?: BookingStatus;
-  customerId?: ID;
-  locationId?: ID;
-  /** Inclusive lower bound on startAt. */
-  from?: ISODateString;
-  /** Inclusive upper bound on startAt. */
-  to?: ISODateString;
+  status?: BookingStatus | "All statuses";
 }
 
-export type CreateBookingInput = Pick<
-  Booking,
-  | "customerId"
-  | "locationId"
-  | "spotId"
-  | "status"
-  | "startAt"
-  | "endAt"
-  | "vehiclePlate"
-  | "amount"
->;
-export type UpdateBookingInput = Partial<CreateBookingInput>;
+// --- Payments --------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// Payments
-// ---------------------------------------------------------------------------
-
-export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
-export type PaymentMethod = "card" | "wallet" | "cash";
-
-export interface Payment {
+export interface Transaction {
   id: ID;
-  bookingId: ID;
-  customerId: ID;
-  amount: Money;
-  status: PaymentStatus;
-  method: PaymentMethod;
-  processedAt: ISODateString | null;
-  createdAt: ISODateString;
-  updatedAt: ISODateString;
+  type: "Booking" | "Top-up" | "Refund";
+  method: string;
+  status: "Settled" | "Processed" | "Failed";
+  kind: BadgeKind;
+  amount: string;
+  negative?: boolean;
 }
-
-export interface PaymentFilter {
-  status?: PaymentStatus;
-  method?: PaymentMethod;
-  customerId?: ID;
-  bookingId?: ID;
-}
-
-export type CreatePaymentInput = Pick<
-  Payment,
-  "bookingId" | "customerId" | "amount" | "status" | "method"
->;
-export type UpdatePaymentInput = Partial<
-  Pick<Payment, "status" | "processedAt">
->;
-
-// ---------------------------------------------------------------------------
-// Staff — portal administrators
-// ---------------------------------------------------------------------------
-
-export type StaffRole = "super_admin" | "manager" | "operator" | "support";
-export type StaffStatus = "active" | "invited" | "disabled";
-
-export interface Staff {
+export interface Payout {
   id: ID;
+  initials: string;
+  host: string;
+  color: Gradient;
+  date: string;
+  amount: string;
+}
+
+// --- Promo codes -----------------------------------------------------------
+
+export interface Promo {
+  code: string;
+  type: "% discount" | "Fixed";
+  value: string;
+  usage: string;
+  expires: string;
+  active: boolean;
+}
+export interface CreatePromoInput {
+  code: string;
+  value: string;
+  limit?: string;
+  expiry?: string;
+  min?: string;
+}
+export type UpdatePromoInput = Partial<Pick<Promo, "value" | "expires">> & {
+  code?: string;
+};
+
+// --- Reviews ---------------------------------------------------------------
+
+export interface Review {
+  id: ID;
+  initials: string;
+  name: string;
+  space: string;
+  rating: number;
+  text: string;
+  flagged: boolean;
+  color: Gradient;
+  reason?: string;
+}
+
+// --- Team & roles ----------------------------------------------------------
+
+export type StaffRole =
+  | "Super Admin"
+  | "Operations"
+  | "Finance"
+  | "Customer Support"
+  | "Marketing"
+  | "Read-Only Auditor";
+
+export interface TeamMember {
+  id: ID;
+  initials: string;
   name: string;
   email: string;
   role: StaffRole;
-  status: StaffStatus;
-  /** Location ids this staff member is scoped to; empty = all. */
-  locationIds: ID[];
-  lastActiveAt: ISODateString | null;
-  createdAt: ISODateString;
-  updatedAt: ISODateString;
+  color: Gradient;
+  last: string;
+}
+export interface InviteMemberInput {
+  name: string;
+  email: string;
+  role: StaffRole;
+}
+export interface Capability {
+  label: string;
+  /** One boolean per role, in StaffRole order. */
+  roles: boolean[];
 }
 
-export interface StaffFilter {
-  role?: StaffRole;
-  status?: StaffStatus;
+// --- Notifications ---------------------------------------------------------
+
+export interface AppNotification {
+  id: ID;
+  ic: string;
+  tint: string;
+  icColor: string;
+  title: string;
+  body: string;
+  time: string;
+  unread: boolean;
 }
 
-export type CreateStaffInput = Pick<
-  Staff,
-  "name" | "email" | "role" | "status" | "locationIds"
->;
-export type UpdateStaffInput = Partial<CreateStaffInput>;
+// --- Audit log -------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// Dashboard — aggregated read-only metrics
-// ---------------------------------------------------------------------------
+export interface AuditEvent {
+  id: ID;
+  initials: string;
+  actor: string;
+  action: string;
+  target: string;
+  meta: string;
+  badge: { label: string; kind: BadgeKind };
+  color: Gradient;
+}
 
-export interface MetricPoint {
+// --- Dashboard & reports (read-only aggregates) ----------------------------
+
+export interface Kpi {
+  label: string;
+  value: string;
+  delta: string | null;
+  up: boolean;
+  icon: string;
+  tint: string;
+  iconColor: string;
+}
+export interface SeriesPoint {
   label: string;
   value: number;
 }
-
 export interface DashboardMetrics {
-  /** Headline KPI cards. */
-  totals: {
-    revenue: Money;
-    bookings: number;
-    activeCustomers: number;
-    occupancyRate: number; // 0..1
-  };
-  /** Deltas vs the previous period, as fractions (e.g. 0.12 = +12%). */
-  deltas: {
-    revenue: number;
-    bookings: number;
-    activeCustomers: number;
-    occupancyRate: number;
-  };
-  /** Time-series for charts. */
-  revenueSeries: MetricPoint[];
-  bookingsSeries: MetricPoint[];
-  /** Most recent activity feed. */
+  kpis: Kpi[];
+  revenueSeries: SeriesPoint[];
+  occupancyRate: number;
   recentBookings: Booking[];
 }
-
-export interface DashboardQuery {
-  /** Reporting window. */
-  range?: "7d" | "30d" | "90d";
+export interface LocationStat {
+  name: string;
+  pct: number;
+  value: string;
 }
+export interface ReportsData {
+  range: string;
+  kpis: Kpi[];
+  revenueSeries: number[];
+  peakHours: number[];
+  popularLocations: LocationStat[];
+}
+export type ReportRange =
+  | "Today"
+  | "Last 7 days"
+  | "Last 30 days"
+  | "This month"
+  | "This quarter"
+  | "This year";
