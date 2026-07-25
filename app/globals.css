@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Design tokens (Phase 1) land here as CSS variables with a :root (light) /
+ * .dark split, extracted from the two Park & Relax .dc.html references and
+ * mapped into tailwind.config.ts. Until the design is imported we keep only a
+ * neutral baseline so the scaffold renders in both themes without inventing
+ * brand colors.
+ */
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+}
