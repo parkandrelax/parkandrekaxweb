@@ -58,12 +58,27 @@ lib/query/              # TanStack Query setup, keys, hooks
 - **Data layer.** See [lib/data/README.md](lib/data/README.md) for the full
   swappable contract.
 
+## Screens
+
+Dashboard, Users, Hosts, Listings, Bookings, Payments, Promo codes, Reviews,
+Reports, Audit log, Team & roles — plus a login shell and settings/profile.
+Each screen has search/filter/sort/pagination where relevant and proper
+loading/empty/error states driven by Query status, with drawers/modals and
+toasts matching the design's interactions.
+
+## Design source
+
+The design references live in [`design/reference/`](design/reference) (the two
+`.dc.html` files + `support.js`, imported from the Claude Design project) and are
+the source of truth. Token extraction is documented in
+[DESIGN_TOKENS.md](DESIGN_TOKENS.md).
+
 ## Build status vs. the plan
 
+- ✅ Phase 0 — design imported (references saved under `design/reference/`)
+- ✅ Phase 1 — design tokens (CSS variables light/dark → `tailwind.config.ts`)
 - ✅ Phase 2 — scaffold (App Router, strict TS, Tailwind, theming, Query, lint)
 - ✅ Phase 3 — swappable data layer (types, repositories, mocks, api stubs)
-- ⏳ Phase 1 — design tokens (needs the imported design)
-- ⏳ Phase 4 — screens (needs the imported design)
-
-The design (`.dc.html` + `support.js`) is the source of truth for tokens and
-screens; those phases begin once it is imported via the Claude Design MCP.
+- ✅ Phase 4 — all screens built faithfully to the reference
+- ✅ Phase 5 — `next build` passes (zero type/lint errors); dark default + light
+  verified; mock→api boundary compiles; responsive at mobile/tablet/desktop
