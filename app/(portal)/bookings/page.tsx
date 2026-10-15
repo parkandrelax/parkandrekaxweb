@@ -434,6 +434,7 @@ function BookingDrawer({
       {refundMode && booking ? (
         <RefundModal
           booking={booking}
+          alreadyRefunded={parseMoney(detail.data?.refundedAmount ?? "£0")}
           mode={refundMode}
           pending={action.isPending}
           onClose={() => setRefundMode(null)}
@@ -635,10 +636,18 @@ function DrawerBody({
                   fromDriver ? "self-start bg-bg" : "self-end bg-badge-blue-bg"
                 }`}
               >
-                <div className="text-[11.5px] font-bold text-sub">
+                <div
+                  className={`text-[11.5px] font-bold ${
+                    fromDriver ? "text-sub" : "text-badge-blue-fg opacity-80"
+                  }`}
+                >
                   {m.from} · {m.at}
                 </div>
-                <div className="mt-0.5 text-[13px] font-semibold text-ink">
+                <div
+                  className={`mt-0.5 text-[13px] font-semibold ${
+                    fromDriver ? "text-ink" : "text-badge-blue-fg"
+                  }`}
+                >
                   {m.text}
                 </div>
               </div>
@@ -689,12 +698,15 @@ function DrawerBody({
 
 function RefundModal({
   booking,
+  alreadyRefunded,
   mode,
   pending,
   onClose,
   onConfirm,
 }: {
   booking: Booking;
+  /** Already refunded (£) — only the remainder can be refunded. */
+  alreadyRefunded: number;
   mode: RefundMode;
   pending: boolean;
   onClose: () => void;
@@ -703,7 +715,8 @@ function RefundModal({
     amountLabel: string,
   ) => void;
 }) {
-  const total = parseMoney(booking.amount);
+  // Remaining refundable balance, not the original booking total.
+  const total = Math.max(0, parseMoney(booking.amount) - alreadyRefunded);
   const [type, setType] = useState("Full refund");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");

@@ -46,6 +46,8 @@ const db = {
     ...seed.bookings.map((b) => ({ ...b, ...extra.bookingMeta[b.ref] })),
     ...extra.extraBookings.map((b) => ({ ...b })),
   ] as Booking[],
+  /** Running refunded total (£) per booking ref — partial refunds add up. */
+  bookingRefunded: {} as Record<string, number>,
   bookingNotes: {
     "PR-4790": [
       {
@@ -147,7 +149,7 @@ function findOrThrow<T>(
   return idx;
 }
 
-export const mockDataLayer: DataLayer = {
+const liveDataLayer: DataLayer = {
   dashboard: {
     async getMetrics() {
       await delay();
@@ -602,10 +604,10 @@ export const mockDataLayer: DataLayer = {
         notes: db.bookingNotes[ref] ?? [],
         stripePaymentIntent:
           txn?.stripeId ?? `pi_mock_${ref.replace(/[^0-9]/g, "")}`,
-        refundedAmount:
-          booking.status === "Refunded"
-            ? booking.amount.replace("−", "")
-            : "£0.00",
+        refundedAmount: money(
+          db.bookingRefunded[ref] ??
+            (booking.status === "Refunded" ? parseMoney(booking.amount) : 0),
+        ),
         messages: [
           {
             from: booking.driver,
@@ -1208,7 +1210,13 @@ async function refundBooking(
   input: RefundInput | undefined,
   cancel: boolean,
 ): Promise<Booking> {
-  const partial = input?.amount ? Number(input.amount) : null;
+  const requested = input?.amount ? Number(input.amount) : null;
+  const current = db.bookings.find((x) => x.ref === ref);
+  const total = current ? parseMoney(current.amount) : 0;
+  const already = db.bookingRefunded[ref] ?? 0;
+  // Never refund more than what's left on the booking.
+  const partial =
+    requested !== null ? Math.min(requested, total - already) : null;
   const b = await updateBooking(ref, (b) => {
     const total = parseMoney(b.amount);
     const isPartial = partial !== null && partial < total;
@@ -1220,7 +1228,9 @@ async function refundBooking(
       amount: isPartial ? b.amount : "−" + b.amount.replace("−", ""),
     };
   });
-  const amount = partial !== null ? money(partial) : b.amount.replace("−", "");
+  const refundedNow = partial ?? total - already;
+  db.bookingRefunded[ref] = already + refundedNow;
+  const amount = money(refundedNow);
   audit(
     cancel
       ? "cancelled and refunded"
@@ -1232,3 +1242,22 @@ async function refundBooking(
   );
   return b;
 }
+
+/**
+ * Every call returns a deep copy, like data parsed from an HTTP response.
+ * Handing out the live in-memory rows lets React Query see an already-cached
+ * object as "unchanged" after an in-place mutation, so views go stale.
+ */
+function detached<T extends object>(repo: T): T {
+  return Object.fromEntries(
+    Object.entries(repo).map(([name, fn]) => [
+      name,
+      async (...args: unknown[]) =>
+        structuredClone(await (fn as (...a: unknown[]) => unknown)(...args)),
+    ]),
+  ) as T;
+}
+
+export const mockDataLayer: DataLayer = Object.fromEntries(
+  Object.entries(liveDataLayer).map(([k, repo]) => [k, detached(repo)]),
+) as unknown as DataLayer;

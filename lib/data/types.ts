@@ -24,6 +24,7 @@ export interface SortSpec<T extends string = string> {
   direction: SortDirection;
 }
 export interface ListParams<TFilter = Record<string, unknown>> {
+  /** 0-based page index. */
   page?: number;
   pageSize?: number;
   search?: string;
@@ -32,6 +33,7 @@ export interface ListParams<TFilter = Record<string, unknown>> {
 }
 export interface Paginated<T> {
   items: T[];
+  /** 0-based page index. */
   page: number;
   pageSize: number;
   total: number;
