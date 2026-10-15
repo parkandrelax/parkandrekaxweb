@@ -35,11 +35,11 @@
   --orange: #ff5a00;
   --red: #ef4444;
 
-  /* Solid fills behind white text (buttons, count badges). Light keeps the
-     design's accents; dark uses deeper shades so white text meets WCAG AA. */
-  --solid-blue: var(--blue);
-  --solid-green: var(--green);
-  --solid-red: var(--red);
+  /* Solid fills behind white text (buttons, count badges): deeper than the
+     accents so white text meets WCAG AA (4.5:1) in both themes. */
+  --solid-blue: #0073e3; /* 4.6:1 with white */
+  --solid-green: #12863d; /* 4.7:1 */
+  --solid-red: #dc2626; /* 4.8:1 */
   --amber: #f59e0b;
   --purple: #7c3aed;
 
