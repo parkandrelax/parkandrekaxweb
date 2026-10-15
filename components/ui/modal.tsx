@@ -3,6 +3,9 @@
 import { useEffect, type ReactNode } from "react";
 import { Icon } from "./icon";
 
+/** Open overlays, innermost last — Escape closes only the top one. */
+const stack: symbol[] = [];
+
 /**
  * Overlay dialog — `modal` (centered) or `drawer` (right sheet). Handles the
  * backdrop click, Escape to close, and body scroll lock. Mirrors the design's
@@ -26,14 +29,17 @@ export function Overlay({
   const drawer = kind === "drawer";
 
   useEffect(() => {
+    const id = Symbol("overlay");
+    stack.push(id);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && stack[stack.length - 1] === id) onClose();
     };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
+      stack.splice(stack.indexOf(id), 1);
       document.body.style.overflow = prev;
     };
   }, [onClose]);

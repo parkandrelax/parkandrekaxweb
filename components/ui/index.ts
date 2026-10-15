@@ -15,3 +15,4 @@ export { Overlay, SectionLabel } from "./modal";
 export { Spinner, LoadingState, EmptyState, ErrorState } from "./states";
 export { BarChart, ProgressBar, type Bar } from "./bar-chart";
 export { ACCENT_TEXT } from "./accent";
+export { TextArea, Switch, ReasonDialog } from "./form-extras";
