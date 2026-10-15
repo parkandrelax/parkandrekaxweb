@@ -5,20 +5,33 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
+import { data } from "@/lib/data";
+import { markPasswordVerified } from "@/lib/auth/session";
 
 /**
- * Auth shell. This is a mock sign-in surface — it does not authenticate; it
- * routes into the portal. Wire a real auth provider at the `onSubmit` boundary.
+ * Step 1 of admin sign-in (email + password). Admin routes always require a
+ * second, MFA step (WEB_SPEC §4.1) — success here routes to `/mfa`.
  */
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("admin@parkandrelax.com");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
-  function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    router.push("/dashboard");
+    setError(null);
+    setPending(true);
+    try {
+      await data.auth.signIn(email, password);
+      markPasswordVerified();
+      router.push("/mfa");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-in failed");
+      setPending(false);
+    }
   }
 
   return (
@@ -64,12 +77,13 @@ export default function LoginPage() {
             <label className="mb-1.5 block text-[12px] font-semibold text-sub">
               Password
             </label>
-            <div className="mb-5 flex items-center rounded-lg border border-line bg-bg pr-2 focus-within:border-blue">
+            <div className="mb-4 flex items-center rounded-lg border border-line bg-bg pr-2 focus-within:border-blue">
               <input
                 type={show ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
+                required
                 className="w-full bg-transparent px-[13px] py-[11px] text-[14px] font-semibold text-ink outline-none placeholder:text-faint"
               />
               <button
@@ -82,16 +96,26 @@ export default function LoginPage() {
               </button>
             </div>
 
+            {error ? (
+              <div
+                role="alert"
+                className="mb-4 rounded-lg bg-badge-red-bg px-3 py-2.5 text-[12.5px] font-semibold text-badge-red-fg"
+              >
+                {error}
+              </div>
+            ) : null}
+
             <Button
-              label="Sign in"
+              label={pending ? "Signing in…" : "Sign in"}
               kind="primary"
               type="submit"
+              disabled={pending}
               className="w-full"
             />
           </form>
 
           <div className="mt-4 text-center text-[12.5px] text-faint">
-            Demo build — any credentials continue to the dashboard.
+            Demo build — any email and password, then any 6-digit code.
           </div>
         </div>
       </div>

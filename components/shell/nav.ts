@@ -34,7 +34,11 @@ export const NAV: NavGroup[] = [
   },
   {
     group: "Content",
-    items: [{ href: "/reviews", label: "Reviews", icon: "star" }],
+    items: [
+      { href: "/reviews", label: "Reviews", icon: "star" },
+      { href: "/marketing", label: "Marketing", icon: "megaphone" },
+      { href: "/content", label: "Pages & help", icon: "book" },
+    ],
   },
   {
     group: "Insights",
@@ -45,6 +49,9 @@ export const NAV: NavGroup[] = [
   },
   {
     group: "Administration",
-    items: [{ href: "/team", label: "Team & roles", icon: "key" }],
+    items: [
+      { href: "/team", label: "Team & roles", icon: "key" },
+      { href: "/platform", label: "Platform settings", icon: "settings" },
+    ],
   },
 ];
