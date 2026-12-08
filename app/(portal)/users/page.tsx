@@ -1,15 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Avatar,
   Badge,
   Button,
   Card,
   DataTable,
+  EmptyState,
   ErrorState,
   Field,
   FilterDropdown,
+  FormInput,
   Icon,
   LoadingState,
   NameCell,
@@ -18,9 +21,16 @@ import {
   Pager,
   SearchBox,
   SectionLabel,
+  TextArea,
 } from "@/components/ui";
 import { useToast } from "@/components/shell/toast";
-import { useSetUserStatus, useUsers } from "@/lib/query/hooks";
+import {
+  useSetUserStatus,
+  useUserAction,
+  useUserDetail,
+  useUsers,
+} from "@/lib/query/hooks";
+import { downloadCsv, downloadJson } from "@/lib/export";
 import type { User, UserRole, UserStatus } from "@/lib/data/types";
 
 const PAGE_SIZE = 4;
@@ -54,6 +64,36 @@ export default function UsersPage() {
       { onSuccess: () => toast(`User ${next.toLowerCase()}`) },
     );
 
+  const exportCsv = () => {
+    const items = users.data?.items ?? [];
+    downloadCsv(
+      "users.csv",
+      [
+        "ID",
+        "Name",
+        "Email",
+        "Phone",
+        "Roles",
+        "Status",
+        "Bookings",
+        "Spend",
+        "Joined",
+      ],
+      items.map((u) => [
+        u.id,
+        u.name,
+        u.email,
+        u.phone,
+        u.roles.join(" / "),
+        u.status,
+        u.bookings,
+        u.spend,
+        u.joined,
+      ]),
+    );
+    toast(`${items.length} users exported to CSV`);
+  };
+
   return (
     <div>
       <PageHead
@@ -64,20 +104,21 @@ export default function UsersPage() {
             label="Export CSV"
             kind="dark"
             icon={<Icon name="download" size={15} className="text-white" />}
-            onClick={() => toast("Users exported to CSV")}
+            disabled={!users.data}
+            onClick={exportCsv}
           />
         }
       />
 
       <Card>
-        <div className="flex gap-3 border-b border-line2 px-5 py-3.5">
+        <div className="flex flex-wrap gap-3 border-b border-line2 px-5 py-3.5">
           <SearchBox
             value={search}
             onChange={(v) => {
               setSearch(v);
               setPage(0);
             }}
-            placeholder="Search by name or email"
+            placeholder="Search by name, email or phone"
           />
           <FilterDropdown
             value={role}
@@ -172,10 +213,6 @@ export default function UsersPage() {
           user={active}
           onClose={() => setActive(null)}
           onStatus={changeStatus}
-          onResetPassword={() => {
-            setActive(null);
-            toast("Password reset link sent");
-          }}
         />
       ) : null}
     </div>
@@ -183,101 +220,395 @@ export default function UsersPage() {
 }
 
 function UserDrawer({
-  user,
+  user: initialUser,
   onClose,
   onStatus,
-  onResetPassword,
 }: {
   user: User;
   onClose: () => void;
   onStatus: (id: string, status: UserStatus) => void;
-  onResetPassword: () => void;
 }) {
+  const toast = useToast();
+  const router = useRouter();
+  const detail = useUserDetail(initialUser.id);
+  const userAction = useUserAction();
+  const [note, setNote] = useState("");
+  const [confirmErase, setConfirmErase] = useState(false);
+
+  // Prefer the freshest copy of the user (status / verification change live).
+  const user = detail.data?.user ?? initialUser;
+  const id = user.id;
+  const busy = userAction.isPending;
+
+  const toggleVerified = (verified: boolean) =>
+    userAction.mutate(
+      { id, action: "verify", verified },
+      {
+        onSuccess: () => toast(verified ? "User verified" : "User unverified"),
+      },
+    );
+
+  const resetPassword = () =>
+    userAction.mutate(
+      { id, action: "resetPassword" },
+      { onSuccess: () => toast("Password reset forced — user emailed") },
+    );
+
+  const exportData = () =>
+    userAction.mutate(
+      { id, action: "exportData" },
+      {
+        onSuccess: (result) => {
+          downloadJson(`gdpr-export-${id}.json`, result);
+          toast("GDPR export downloaded");
+        },
+      },
+    );
+
+  const eraseData = () =>
+    userAction.mutate(
+      { id, action: "eraseData" },
+      {
+        onSuccess: () => {
+          setConfirmErase(false);
+          toast("Personal data erased");
+          onClose();
+        },
+      },
+    );
+
+  const addNote = () => {
+    const text = note.trim();
+    if (!text) return;
+    userAction.mutate(
+      { id, action: "addNote", text },
+      {
+        onSuccess: () => {
+          setNote("");
+          toast("Note added (audit-logged)");
+        },
+      },
+    );
+  };
+
+  return (
+    <>
+      <Overlay
+        kind="drawer"
+        title={user.name}
+        sub={`User · ${user.id.toUpperCase()}`}
+        onClose={onClose}
+        footer={
+          <div className="flex w-full flex-wrap gap-2.5">
+            <Button
+              label="Force password reset"
+              icon={<Icon name="key" size={15} className="text-sub" />}
+              disabled={busy}
+              onClick={resetPassword}
+            />
+            <Button
+              label="GDPR export"
+              icon={<Icon name="download" size={15} className="text-sub" />}
+              disabled={busy}
+              onClick={exportData}
+            />
+            <Button
+              label="GDPR delete"
+              kind="red"
+              icon={<Icon name="trash" size={15} className="text-red" />}
+              disabled={busy}
+              onClick={() => setConfirmErase(true)}
+            />
+            <div className="hidden flex-1 sm:block" />
+            {user.status === "Active" ? (
+              <Button
+                label="Suspend"
+                onClick={() => onStatus(user.id, "Suspended")}
+              />
+            ) : (
+              <Button
+                label="Reinstate"
+                kind="green"
+                onClick={() => onStatus(user.id, "Active")}
+              />
+            )}
+            <Button
+              label="Ban account"
+              kind="redSolid"
+              icon={<Icon name="ban" size={15} className="text-white" />}
+              onClick={() => onStatus(user.id, "Banned")}
+            />
+          </div>
+        }
+      >
+        <div className="mb-[18px] flex items-center gap-3.5">
+          <Avatar initials={user.initials} color={user.color} size={54} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="text-[18px] font-extrabold text-ink">
+                {user.name}
+              </div>
+              {detail.data ? (
+                detail.data.verified ? (
+                  <Badge label="Verified" kind="blue" />
+                ) : (
+                  <Badge label="Unverified" kind="gray" />
+                )
+              ) : null}
+            </div>
+            <div className="mt-0.5 truncate text-[13px] text-sub">
+              {user.email}
+            </div>
+            {detail.data ? (
+              <div className="mt-0.5 text-[12px] text-faint">
+                Last active · {detail.data.lastActive}
+              </div>
+            ) : null}
+          </div>
+          <Badge label={user.status} kind={statusKind(user.status)} />
+        </div>
+
+        <div className="mb-[18px] flex gap-2.5">
+          {[
+            { label: "Bookings", value: String(user.bookings) },
+            { label: "Lifetime spend", value: user.spend },
+            { label: "Roles", value: String(user.roles.length) },
+          ].map((s) => (
+            <div
+              key={s.label}
+              className="flex-1 rounded-xl bg-bg px-2 py-[13px] text-center"
+            >
+              <div className="text-[19px] font-extrabold text-ink">
+                {s.value}
+              </div>
+              <div className="mt-0.5 text-[11.5px] font-semibold text-sub">
+                {s.label}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <SectionLabel>Account</SectionLabel>
+        <Field label="Phone" value={user.phone} />
+        <Field label="Member since" value={user.joined} />
+        <div className="mb-[18px] flex flex-wrap items-center gap-2">
+          {user.roles.map((r) => (
+            <Badge key={r} label={r} kind="blue" />
+          ))}
+          <div className="flex-1" />
+          {detail.data ? (
+            detail.data.verified ? (
+              <Button
+                label="Unverify"
+                sm
+                disabled={busy}
+                onClick={() => toggleVerified(false)}
+              />
+            ) : (
+              <Button
+                label="Verify"
+                sm
+                kind="primary"
+                icon={
+                  <Icon name="userCheck" size={14} className="text-white" />
+                }
+                disabled={busy}
+                onClick={() => toggleVerified(true)}
+              />
+            )
+          ) : null}
+        </div>
+
+        {detail.isPending ? (
+          <LoadingState />
+        ) : detail.isError ? (
+          <ErrorState onRetry={() => detail.refetch()} />
+        ) : (
+          <>
+            <SectionLabel>Recent bookings</SectionLabel>
+            <div className="mb-[18px]">
+              <Card>
+                <DataTable
+                  emptyLabel="No bookings yet"
+                  columns={[
+                    { label: "Space", flex: 2 },
+                    { label: "Date" },
+                    { label: "Amount", right: true },
+                    { label: "", right: true },
+                  ]}
+                  rows={detail.data.recentBookings.map((b) => [
+                    <div key="space">
+                      <div className="font-semibold text-ink">{b.space}</div>
+                      <div className="text-[11.5px] text-faint">{b.ref}</div>
+                    </div>,
+                    b.date,
+                    <b key="amount">{b.amount}</b>,
+                    <Button
+                      key="open"
+                      label="Open"
+                      sm
+                      onClick={() =>
+                        router.push(
+                          `/bookings?ref=${encodeURIComponent(b.ref)}`,
+                        )
+                      }
+                    />,
+                  ])}
+                />
+              </Card>
+            </div>
+
+            <SectionLabel>Recent payments</SectionLabel>
+            <div className="mb-[18px]">
+              <Card>
+                <DataTable
+                  emptyLabel="No payments yet"
+                  columns={[
+                    { label: "Payment", flex: 1.6 },
+                    { label: "Date" },
+                    { label: "Amount", right: true },
+                  ]}
+                  rows={detail.data.recentPayments.map((p) => [
+                    <div key="method">
+                      <div className="font-semibold text-ink">{p.method}</div>
+                      <div className="text-[11.5px] text-faint">{p.id}</div>
+                    </div>,
+                    p.date,
+                    <b key="amount">{p.amount}</b>,
+                  ])}
+                />
+              </Card>
+            </div>
+
+            <SectionLabel>Activity / audit trail</SectionLabel>
+            <div className="mb-[18px]">
+              {detail.data.activity.length === 0 ? (
+                <div className="rounded-xl bg-bg">
+                  <EmptyState title="No admin actions yet" />
+                </div>
+              ) : (
+                <div className="rounded-xl border border-line">
+                  {detail.data.activity.map((a) => (
+                    <div
+                      key={a.id}
+                      className="flex items-start gap-2.5 border-b border-line2 px-3.5 py-2.5 last:border-b-0"
+                    >
+                      <Icon
+                        name="history"
+                        size={15}
+                        className="mt-0.5 text-faint"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13px] text-ink">{a.text}</div>
+                        <div className="text-[11.5px] text-faint">{a.at}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <SectionLabel>Admin notes</SectionLabel>
+            {detail.data.notes.length ? (
+              <div className="mb-3 flex flex-col gap-2">
+                {detail.data.notes.map((n) => (
+                  <div key={n.id} className="rounded-xl bg-bg px-3.5 py-2.5">
+                    <div className="whitespace-pre-wrap text-[13px] text-ink">
+                      {n.text}
+                    </div>
+                    <div className="mt-1 text-[11.5px] text-faint">
+                      {n.author} · {n.at}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mb-3 text-[12.5px] text-faint">
+                No notes on this user yet.
+              </div>
+            )}
+            <TextArea
+              rows={3}
+              value={note}
+              placeholder="Internal note — visible to admins only"
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <div className="flex justify-end">
+              <Button
+                label="Add note"
+                sm
+                kind="dark"
+                icon={<Icon name="note" size={14} className="text-white" />}
+                disabled={!note.trim() || busy}
+                onClick={addNote}
+              />
+            </div>
+          </>
+        )}
+      </Overlay>
+
+      {confirmErase ? (
+        <EraseDialog
+          name={user.name}
+          pending={busy}
+          onConfirm={eraseData}
+          onClose={() => setConfirmErase(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** GDPR erasure confirmation — requires typing the user's name. */
+function EraseDialog({
+  name,
+  pending,
+  onConfirm,
+  onClose,
+}: {
+  name: string;
+  pending: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const [typed, setTyped] = useState("");
+  const matches = typed.trim().toLowerCase() === name.trim().toLowerCase();
+
   return (
     <Overlay
-      kind="drawer"
-      title={user.name}
-      sub={`User · ${user.id.toUpperCase()}`}
+      kind="modal"
+      title="Erase personal data?"
+      sub="GDPR right to erasure"
       onClose={onClose}
       footer={
-        <div className="flex w-full gap-2.5">
-          <Button
-            label="Reset password"
-            icon={<Icon name="key" size={15} className="text-sub" />}
-            onClick={onResetPassword}
-          />
+        <div className="flex w-full flex-wrap gap-2.5">
+          <Button label="Cancel" onClick={onClose} />
           <div className="flex-1" />
-          {user.status === "Active" ? (
-            <Button
-              label="Suspend"
-              onClick={() => onStatus(user.id, "Suspended")}
-            />
-          ) : (
-            <Button
-              label="Reinstate"
-              kind="green"
-              onClick={() => onStatus(user.id, "Active")}
-            />
-          )}
           <Button
-            label="Ban account"
+            label="Erase permanently"
             kind="redSolid"
-            icon={<Icon name="ban" size={15} className="text-white" />}
-            onClick={() => onStatus(user.id, "Banned")}
+            icon={<Icon name="trash" size={15} className="text-white" />}
+            disabled={!matches || pending}
+            onClick={onConfirm}
           />
         </div>
       }
     >
-      <div className="mb-[18px] flex items-center gap-3.5">
-        <Avatar initials={user.initials} color={user.color} size={54} />
-        <div className="flex-1">
-          <div className="text-[18px] font-extrabold text-ink">{user.name}</div>
-          <div className="mt-0.5 text-[13px] text-sub">{user.email}</div>
+      <div className="mb-4 flex gap-3 rounded-xl bg-badge-red-bg px-3.5 py-3">
+        <Icon name="alert" size={18} className="mt-0.5 flex-none text-red" />
+        <div className="text-[13px] leading-relaxed text-badge-red-fg">
+          This is <b>irreversible</b>. The account is anonymised: name, email,
+          phone and admin notes are wiped and the account is banned. Booking and
+          payment records are kept (de-identified) for legal and accounting
+          purposes. The action is recorded in the audit log.
         </div>
-        <Badge label={user.status} kind={statusKind(user.status)} />
       </div>
-
-      <div className="mb-[18px] flex gap-2.5">
-        {[
-          { label: "Bookings", value: String(user.bookings) },
-          { label: "Lifetime spend", value: user.spend },
-          { label: "Roles", value: String(user.roles.length) },
-        ].map((s) => (
-          <div
-            key={s.label}
-            className="flex-1 rounded-xl bg-bg px-2 py-[13px] text-center"
-          >
-            <div className="text-[19px] font-extrabold text-ink">{s.value}</div>
-            <div className="mt-0.5 text-[11.5px] font-semibold text-sub">
-              {s.label}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <SectionLabel>Account</SectionLabel>
-      <Field label="Phone" value={user.phone} />
-      <Field label="Member since" value={user.joined} />
-      <div className="mb-[18px] flex gap-2">
-        {user.roles.map((r) => (
-          <Badge key={r} label={r} kind="blue" />
-        ))}
-      </div>
-
-      <SectionLabel>Recent bookings</SectionLabel>
-      <Card>
-        <DataTable
-          columns={[
-            { label: "Space", flex: 2 },
-            { label: "Date" },
-            { label: "Amount", right: true },
-          ]}
-          rows={[
-            ["Heathrow T5 Secure", "13 May", <b key="a">£11.90</b>],
-            ["Kew Riverside Lot", "05 May", <b key="a">£18.00</b>],
-          ]}
-        />
-      </Card>
+      <FormInput
+        label={`Type "${name}" to confirm`}
+        value={typed}
+        placeholder={name}
+        onChange={(e) => setTyped(e.target.value)}
+      />
     </Overlay>
   );
 }

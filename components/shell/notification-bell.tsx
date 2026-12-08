@@ -44,7 +44,7 @@ export function NotificationBell() {
           className={open ? "text-blue" : "text-sub"}
         />
         {unread ? (
-          <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-card bg-red px-1 text-[9.5px] font-extrabold text-white">
+          <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-card bg-solid-red px-1 text-[9.5px] font-extrabold text-white">
             {unread}
           </span>
         ) : null}

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { data } from "@/lib/data";
+import { canAccess, endSession } from "@/lib/auth/session";
+import { useSession } from "@/lib/auth/use-session";
 import { useToast } from "./toast";
 import { NAV } from "./nav";
 
@@ -11,6 +14,27 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const toast = useToast();
   const router = useRouter();
+  const session = useSession();
+  const role = session?.role ?? "Super Admin";
+  const initials = (session?.name ?? "S. Admin")
+    .split(/[\s.]+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const signOut = async () => {
+    await data.auth.signOut().catch(() => undefined);
+    endSession();
+    toast("Signed out");
+    router.push("/login");
+  };
+
+  const groups = NAV.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => canAccess(role, i.href)),
+  })).filter((g) => g.items.length > 0);
 
   return (
     <div className="flex h-full w-full flex-col overflow-y-auto bg-navy px-4 py-[22px]">
@@ -31,13 +55,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       {/* Nav */}
       <div className="flex-1">
-        {NAV.map((group) => (
+        {groups.map((group) => (
           <div key={group.group} className="mb-4">
             <div className="px-3.5 pb-2 text-[10.5px] font-bold uppercase tracking-[.8px] text-[#5A7286]">
               {group.group}
             </div>
             {group.items.map((item) => {
-              const active = pathname === item.href;
+              const active =
+                pathname === item.href || pathname.startsWith(item.href + "/");
               return (
                 <Link
                   key={item.href}
@@ -74,20 +99,19 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           className="flex min-w-0 flex-1 items-center gap-[11px]"
         >
           <Avatar
-            initials="SA"
+            initials={initials}
             color="linear-gradient(135deg,#0A84FF,#1D4ED8)"
           />
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-bold text-white">S. Admin</div>
-            <div className="text-[11px] text-[#7E96AE]">Super Admin</div>
+            <div className="truncate text-[13px] font-bold text-white">
+              {session?.name ?? "S. Admin"}
+            </div>
+            <div className="text-[11px] text-[#7E96AE]">{role}</div>
           </div>
         </Link>
         <button
           type="button"
-          onClick={() => {
-            toast("Signed out");
-            router.push("/login");
-          }}
+          onClick={() => void signOut()}
           aria-label="Sign out"
           className="flex cursor-pointer"
         >

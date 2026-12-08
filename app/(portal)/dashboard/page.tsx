@@ -15,21 +15,102 @@ import {
   NameCell,
   ProgressBar,
   Spinner,
+  type IconName,
 } from "@/components/ui";
 import { useToast } from "@/components/shell/toast";
 import {
   useApproveHost,
+  useAttention,
   useDashboard,
   useHostQueue,
   usePendingListings,
   useRejectHost,
   useListingAction,
 } from "@/lib/query/hooks";
+import { downloadCsv } from "@/lib/export";
+import type { AttentionCounts, DashboardMetrics } from "@/lib/data/types";
+
+const ATTENTION_TILES: {
+  key: keyof AttentionCounts;
+  label: string;
+  href: string;
+  icon: IconName;
+  tint: string;
+  color: string;
+}[] = [
+  {
+    key: "pendingListings",
+    label: "Pending listings",
+    href: "/listings",
+    icon: "pin",
+    tint: "bg-badge-blue-bg",
+    color: "text-blue",
+  },
+  {
+    key: "kycQueue",
+    label: "KYC queue",
+    href: "/hosts",
+    icon: "id",
+    tint: "bg-badge-purple-bg",
+    color: "text-purple",
+  },
+  {
+    key: "flaggedReviews",
+    label: "Flagged reviews",
+    href: "/reviews",
+    icon: "flag",
+    tint: "bg-badge-amber-bg",
+    color: "text-amber",
+  },
+  {
+    key: "disputedBookings",
+    label: "Disputed bookings",
+    href: "/bookings",
+    icon: "ticket",
+    tint: "bg-badge-orange-bg",
+    color: "text-orange",
+  },
+  {
+    key: "failedPayments",
+    label: "Failed payments",
+    href: "/payments",
+    icon: "alert",
+    tint: "bg-badge-red-bg",
+    color: "text-red",
+  },
+];
+
+function exportDashboard(d: DashboardMetrics) {
+  const rows: string[][] = [
+    ...d.kpis.map((k) => ["KPI", k.label, k.value, k.delta ?? "", "", ""]),
+    ...d.recentBookings.map((b) => [
+      "Recent booking",
+      b.ref,
+      b.driver,
+      b.space,
+      b.status,
+      b.amount,
+    ]),
+  ];
+  downloadCsv(
+    "dashboard.csv",
+    [
+      "Section",
+      "Label / Ref",
+      "Value / Driver",
+      "Change / Space",
+      "Status",
+      "Amount",
+    ],
+    rows,
+  );
+}
 
 export default function DashboardPage() {
   const toast = useToast();
   const router = useRouter();
   const dashboard = useDashboard();
+  const attention = useAttention();
   const hostQueue = useHostQueue();
   const pendingListings = usePendingListings();
   const approveHost = useApproveHost();
@@ -39,7 +120,14 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <PageHeader onExport={() => toast("Dashboard exported to CSV")} />
+      <PageHeader
+        exportDisabled={!dashboard.data}
+        onExport={() => {
+          if (!dashboard.data) return;
+          exportDashboard(dashboard.data);
+          toast("Dashboard exported to CSV");
+        }}
+      />
 
       {dashboard.isPending ? (
         <Card>
@@ -52,6 +140,14 @@ export default function DashboardPage() {
       ) : (
         <>
           <KpiRow kpis={dashboard.data.kpis} />
+
+          <AttentionPanel
+            data={attention.data}
+            isPending={attention.isPending}
+            isError={attention.isError}
+            onRetry={() => attention.refetch()}
+            onOpen={(href) => router.push(href)}
+          />
 
           <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
             {/* Revenue & bookings */}
@@ -174,7 +270,7 @@ export default function DashboardPage() {
                     </div>
                     <div>
                       <div className="text-[14px] font-extrabold text-ink">
-                        7 failed payments
+                        {attention.data?.failedPayments ?? 7} failed payments
                       </div>
                       <div className="mt-px text-[12px] text-sub">
                         £142.30 needs attention
@@ -217,7 +313,13 @@ export default function DashboardPage() {
   );
 }
 
-function PageHeader({ onExport }: { onExport: () => void }) {
+function PageHeader({
+  onExport,
+  exportDisabled,
+}: {
+  onExport: () => void;
+  exportDisabled?: boolean;
+}) {
   return (
     <div className="mb-[22px] flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -237,9 +339,69 @@ function PageHeader({ onExport }: { onExport: () => void }) {
           label="Export"
           kind="dark"
           icon={<Icon name="download" size={15} className="text-white" />}
+          disabled={exportDisabled}
           onClick={onExport}
         />
       </div>
+    </div>
+  );
+}
+
+function AttentionPanel({
+  data,
+  isPending,
+  isError,
+  onRetry,
+  onOpen,
+}: {
+  data?: AttentionCounts;
+  isPending: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onOpen: (href: string) => void;
+}) {
+  return (
+    <div className="mb-4">
+      <div className="mb-2.5 text-[12px] font-bold uppercase tracking-[.6px] text-faint">
+        Needs attention
+      </div>
+      {isPending ? (
+        <Card>
+          <div className="flex justify-center py-6">
+            <Spinner />
+          </div>
+        </Card>
+      ) : isError || !data ? (
+        <Card>
+          <ErrorState onRetry={onRetry} />
+        </Card>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          {ATTENTION_TILES.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => onOpen(t.href)}
+              className="flex items-center gap-3 rounded-2xl border border-line bg-card px-3.5 py-3 text-left transition-colors hover:border-blue"
+            >
+              <div
+                className={`flex h-9 w-9 flex-none items-center justify-center rounded-[10px] ${t.tint}`}
+              >
+                <Icon name={t.icon} size={18} className={t.color} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[18px] font-extrabold leading-tight text-ink">
+                  {data[t.key]}
+                </div>
+                <div className="truncate text-[12px] font-semibold text-sub">
+                  {t.label}
+                </div>
+              </div>
+              <Icon name="chevron" size={16} className="flex-none text-faint" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

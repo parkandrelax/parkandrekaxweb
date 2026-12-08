@@ -4,13 +4,13 @@ export type ButtonKind =
   "primary" | "dark" | "ghost" | "green" | "red" | "redSolid";
 
 const KIND: Record<ButtonKind, string> = {
-  primary: "bg-blue text-white border border-transparent",
+  primary: "bg-solid-blue text-white border border-transparent",
   // navy is dark in both themes, so white text reads correctly light & dark.
   dark: "bg-navy text-white border border-transparent",
   ghost: "bg-card text-ink border border-line",
-  green: "bg-green text-white border border-transparent",
+  green: "bg-solid-green text-white border border-transparent",
   red: "bg-card text-red border border-[#FECACA] dark:border-line",
-  redSolid: "bg-red text-white border border-transparent",
+  redSolid: "bg-solid-red text-white border border-transparent",
 };
 
 export function Button({

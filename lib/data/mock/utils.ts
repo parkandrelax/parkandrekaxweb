@@ -39,7 +39,8 @@ export function runQuery<T, TFilter>(
   params: ListParams<TFilter> | undefined,
   config: QueryConfig<T, TFilter>,
 ): Paginated<T> {
-  const page = Math.max(1, params?.page ?? 1);
+  // 0-based, matching `Pager` and every screen's page state.
+  const page = Math.max(0, params?.page ?? 0);
   const pageSize = Math.max(1, params?.pageSize ?? DEFAULT_PAGE_SIZE);
 
   let rows = [...source];
@@ -66,7 +67,7 @@ export function runQuery<T, TFilter>(
 
   const total = rows.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const start = (page - 1) * pageSize;
+  const start = page * pageSize;
   const items = rows.slice(start, start + pageSize);
 
   return { items, page, pageSize, total, totalPages };

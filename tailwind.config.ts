@@ -32,6 +32,12 @@ const config: Config = {
         green: "var(--green)",
         orange: "var(--orange)",
         red: "var(--red)",
+        // Fills that carry white text — darker in dark mode for contrast.
+        solid: {
+          blue: "var(--solid-blue)",
+          green: "var(--solid-green)",
+          red: "var(--solid-red)",
+        },
         amber: "var(--amber)",
         purple: "var(--purple)",
         // Interaction washes

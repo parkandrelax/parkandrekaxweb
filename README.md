@@ -61,7 +61,10 @@ lib/query/              # TanStack Query setup, keys, hooks
 ## Screens
 
 Dashboard, Users, Hosts, Listings, Bookings, Payments, Promo codes, Reviews,
-Reports, Audit log, Team & roles — plus a login shell and settings/profile.
+Marketing, Pages & help (content CMS), Reports, Audit log, Team & roles,
+Platform settings — plus login → MFA (gated by `middleware.ts`) and
+settings/profile. See [ADMIN_REQUIREMENTS.md](ADMIN_REQUIREMENTS.md) for how
+each admin requirement in the product spec maps to the portal.
 Each screen has search/filter/sort/pagination where relevant and proper
 loading/empty/error states driven by Query status, with drawers/modals and
 toasts matching the design's interactions.
